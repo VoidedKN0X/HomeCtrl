@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press on HomeCtrl's icon: Assist, Search entities, Favourites, Notifications (the Linux app's desktop actions). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="assist" android:enabled="true" android:icon="@drawable/ic_shortcut_assist" android:shortcutShortLabel="@string/assist">
+        <intent android:action="android.intent.action.VIEW" android:data="homectrl://assist" android:targetPackage="@string/package_name" android:targetClass="com.vknxworks.homectrl.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="search" android:enabled="true" android:icon="@drawable/ic_shortcut_search" android:shortcutShortLabel="@string/search_entities">
+        <intent android:action="android.intent.action.VIEW" android:data="homectrl://search" android:targetPackage="@string/package_name" android:targetClass="com.vknxworks.homectrl.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="favourites" android:enabled="true" android:icon="@drawable/ic_shortcut_star" android:shortcutShortLabel="@string/favourites">
+        <intent android:action="android.intent.action.VIEW" android:data="homectrl://favourites" android:targetPackage="@string/package_name" android:targetClass="com.vknxworks.homectrl.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="notifications" android:enabled="true" android:icon="@drawable/ic_shortcut_bell" android:shortcutShortLabel="@string/notifications">
+        <intent android:action="android.intent.action.VIEW" android:data="homectrl://notifications" android:targetPackage="@string/package_name" android:targetClass="com.vknxworks.homectrl.MainActivity" />
+    </shortcut>
+</shortcuts>

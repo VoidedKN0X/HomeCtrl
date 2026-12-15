@@ -1,0 +1,86 @@
+package com.vknxworks.homectrl.data.ha
+
+import com.vknxworks.homectrl.data.JsonFormat
+import com.vknxworks.homectrl.data.crypto.SealedFile
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+import java.nio.file.Files
+
+class ServersTest {
+    @Test
+    fun addresses() {
+        assertEquals("http://homeassistant.local:8123", normaliseAddress("homeassistant.local"))
+        assertEquals("http://homeassistant:8123", normaliseAddress("homeassistant"))
+        assertEquals("http://10.0.0.5:8123", normaliseAddress("10.0.0.5:8123"))
+        assertEquals("https://ha.example.com", normaliseAddress("ha.example.com"))
+        assertEquals("https://abc.ui.nabu.casa", normaliseAddress("abc.ui.nabu.casa"))
+        assertEquals("https://ha.example.com:8443", normaliseAddress("https://ha.example.com:8443/"))
+        assertNull(normaliseAddress(""))
+        assertNull(normaliseAddress("ftp://x.y"))
+    }
+
+    @Test
+    fun urlsAndTitle() {
+        val s = Server(id = "a", internalUrl = "http://ha.local:8123/", externalUrl = "http://ha.local:8123")
+        assertEquals(listOf("http://ha.local:8123"), s.urls())
+        assertEquals("ha.local", s.title())
+        assertFalse(s.background)
+        assertTrue(s.copy(notifyEvents = listOf("x")).background)
+    }
+
+    /** The same JSON as HomeCtrl for Linux's servers.json. */
+    @Test
+    fun linuxFormat() {
+        val json = """[{"id":"x","name":"Home","internal_url":"http://h:8123","external_url":"","pins":{"h:443":"ab"},"auth":"oauth","client_id":"http://127.0.0.1:47803/","notify_persistent":true,"notify_events":["a"],"sensor_interval_min":5,"favourites":["light.a"],"unknown":1}]"""
+        val list = JsonFormat.decodeFromString(kotlinx.serialization.builtins.ListSerializer(Server.serializer()), json)
+        assertEquals("http://h:8123", list[0].internalUrl)
+        assertEquals(mapOf("h:443" to "ab"), list[0].pins)
+        assertEquals(5, list[0].sensorIntervalMin)
+        assertTrue(JsonFormat.encodeToString(Server.serializer(), list[0]).contains("\"notify_persistent\":true"))
+    }
+
+    private class FakeSealer(var lock: Boolean, var open: Boolean) : Sealer {
+        val key = ByteArray(32) { it.toByte() }
+        override val lockEnabled get() = lock
+        override fun lockSeal(plain: String) = if (open) "VAULT:" + plain.reversed() else null
+        override fun lockOpen(sealed: String) = if (open) sealed.removePrefix("VAULT:").reversed() else null
+        override fun isLockSealed(v: String) = v.startsWith("VAULT:")
+        override fun dataKey() = key
+    }
+
+    @Test
+    fun sealing() {
+        val dir = Files.createTempDirectory("servers").toFile()
+        val sealer = FakeSealer(lock = false, open = true)
+        val store = ServerStore(dir, sealer)
+        store.add(Server(id = "a", internalUrl = "http://h:8123"), Tokens("access", "refresh", 0))
+        val raw = store.get("a")!!.secret
+        assertFalse(raw.contains("access"))
+        assertEquals("access", store.tokens("a").accessToken)
+        // The app lock on: secrets of servers without background work are sealed with it.
+        sealer.lock = true
+        store.resealAll()
+        assertTrue(store.get("a")!!.secret.startsWith("VAULT:"))
+        sealer.open = false
+        try {
+            store.tokens("a")
+            fail("locked")
+        } catch (_: LockedException) {
+        }
+        // Background work keeps the data key, so it runs while locked.
+        sealer.open = true
+        store.update("a") { it.copy(reportSensors = true) }
+        store.resealAll()
+        assertFalse(store.get("a")!!.secret.startsWith("VAULT:"))
+        sealer.open = false
+        assertEquals("refresh", store.tokens("a").refreshToken)
+        // Saved and read back by a new store.
+        assertEquals("refresh", ServerStore(dir, sealer).tokens("a").refreshToken)
+        assertFalse(SealedFile.isSealed(java.io.File(dir, "servers.json")))
+        dir.deleteRecursively()
+    }
+}

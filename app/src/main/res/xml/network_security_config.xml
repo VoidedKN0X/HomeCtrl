@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home Assistant often runs on the home network over plain HTTP (http://homeassistant.local:8123), so cleartext
+     stays possible for the addresses you type; HomeCtrl only ever connects to the addresses of your own servers
+     (and 127.0.0.1 while signing in through the browser). System and user-installed CAs are trusted for servers
+     behind a private CA. A self-signed certificate is never trusted here: HomeCtrl pins the exact certificate you
+     confirmed by its SHA-256 fingerprint, per server address, in code (Api.kt). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
