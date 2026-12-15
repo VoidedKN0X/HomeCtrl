@@ -24,6 +24,8 @@ import com.vknxworks.homectrl.ui.nav.AppRoot
 import com.vknxworks.homectrl.ui.UiState
 import com.vknxworks.homectrl.ui.theme.HomeCtrlTheme
 
+private const val KEY_HANDLED = "handled_intents"
+
 class MainActivity : ComponentActivity() {
 
     override fun onPause() {
@@ -39,6 +41,20 @@ class MainActivity : ComponentActivity() {
         AppLock.onMainScreenShown(c.vault.enabled, c.settings.settings.value.lockTimeout.millis)
     }
 
+    /**
+     * The intents already taken, kept across process death: Android brings back a task whose process was killed
+     * with the intent that reopened it (a notification, a shortcut) as the activity's own, so it must open, while an
+     * intent already taken, handed back again after a restart, must not open twice.
+     */
+    private var handled: List<String> = emptyList()
+
+    private fun intentKey(i: Intent): String = listOf(i.action, i.dataString).joinToString("|")
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList(KEY_HANDLED, ArrayList(handled))
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         takeLink(intent)
@@ -46,6 +62,7 @@ class MainActivity : ComponentActivity() {
 
     /** A homectrl:// link (a notification, a launcher shortcut, another app): homectrl://entity/light.kitchen. */
     private fun takeLink(intent: Intent?) {
+        intent?.let { handled = (handled - intentKey(it) + intentKey(it)).takeLast(10) }
         if (intent?.action != Intent.ACTION_VIEW) return
         val uri = intent.data ?: return
         if (uri.scheme != "homectrl") return
@@ -62,7 +79,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) takeLink(intent)
+        handled = savedInstanceState?.getStringArrayList(KEY_HANDLED).orEmpty()
+        if (savedInstanceState == null || intent.action != null && intentKey(intent) !in handled) takeLink(intent)
         enableEdgeToEdge()
         val c = container
         // Hidden from screenshots until the saved settings say otherwise, and no frame drawn before they're in.

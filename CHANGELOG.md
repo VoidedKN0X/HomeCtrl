@@ -4,6 +4,16 @@ What changed in each HomeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.1.2 (2026-12-15)
+
+### Fixed
+- **Opening HomeCtrl right after an update no longer shows "Add Home Assistant server"** for a server that is there: the screen joins its connection again when the background side let go of it at the same moment.
+- **Notifications and links opened while Android had closed HomeCtrl in the background now open what they point at** (HomeCtrl used to come back on its last screen).
+- With large text or display size, dashboard tiles grow instead of cutting off their second line.
+- **Sideways**, the screens keep clear of the navigation buttons and the camera cutout (the camera view stays full screen).
+- The explanations under switches in Settings are shown whole ("Run in the background" and others were cut off).
+- A quick double tap on Back (or Back while a screen is still closing) no longer leaves an empty screen.
+
 ## v0.1.1 (2026-12-15)
 
 ### Fixed

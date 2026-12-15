@@ -114,7 +114,7 @@ fun SectionView(s: JsonElement) {
     }
 }
 
-/** Lays children out at their grid places; fixed rows are 56 dp tall with 8 dp gaps, others as tall as they need. */
+/** Lays children out at their grid places; fixed rows are 56 dp tall (more when a card needs it) with 8 dp gaps, others as tall as they need. */
 @Composable
 fun SectionGrid(sizes: List<Pair<Int, Int?>>, places: List<Pair<Int, Int>>, content: @Composable () -> Unit) {
     Layout(content) { measurables, constraints ->
@@ -133,11 +133,17 @@ fun SectionGrid(sizes: List<Pair<Int, Int?>>, places: List<Pair<Int, Int>>, cont
                 val p = measurables[i].measure(Constraints(minWidth = itemW(cols), maxWidth = itemW(cols)))
                 placeables[i] = p
                 heights[i] = p.height
-            } else heights[i] = rows * rowH + (rows - 1) * gap
+            } else {
+                // Grid rows are 56 dp, but a card never gets less than it needs (large text, display size): its
+                // rows grow instead of cutting it off. Cards that can't tell (lazy lists, maps) keep the grid size.
+                val fixed = rows * rowH + (rows - 1) * gap
+                val need = runCatching { measurables[i].minIntrinsicHeight(itemW(cols)) }.getOrDefault(0)
+                heights[i] = maxOf(fixed, need)
+            }
         }
         val nRows = (0 until n).maxOfOrNull { places[it].second + (sizes[it].second ?: 1) } ?: 0
         val rows = IntArray(nRows)
-        for (i in 0 until n) if ((sizes[i].second ?: 1) == 1) rows[places[i].second] = maxOf(rows[places[i].second], if (sizes[i].second == null) heights[i] else rowH)
+        for (i in 0 until n) if ((sizes[i].second ?: 1) == 1) rows[places[i].second] = maxOf(rows[places[i].second], heights[i])
         for (i in (0 until n).filter { (sizes[it].second ?: 1) > 1 }.sortedBy { sizes[it].second }) {
             val span = sizes[i].second!!
             val a = places[i].second

@@ -1,6 +1,14 @@
 package com.vknxworks.homectrl.ui.nav
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -86,6 +94,12 @@ private fun MainScaffold() {
     }
     @Suppress("UNUSED_EXPRESSION") hubVersion
     val conn = activeId?.let { c.hub.conn(it) }
+    // The connection went away while the screen still wants it (the background side let go of a connection the
+    // screen hadn't joined yet, as right after an update, when the restart receiver runs): join it again, or
+    // the screen stays on "Add Home Assistant server" with a server that is there.
+    LaunchedEffect(activeId, active?.signedIn, started.value, conn == null) {
+        if (conn == null && activeId != null && active?.signedIn == true && started.value) c.hub.acquire(activeId, User.UI)
+    }
     val ents = (conn?.entities ?: remember { kotlinx.coroutines.flow.MutableStateFlow<Map<String, Entity>>(emptyMap()) }).collectAsState()
 
     // Links and notifications: homectrl://entity/light.kitchen, notifications, assist/<question>, …
@@ -99,16 +113,17 @@ private fun MainScaffold() {
     CompositionLocalProvider(LocalNavigator provides navigator, LocalConn provides conn, LocalEntities provides ents) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pulseGlow(LocalCtrlColors.current.isDark)) {
             NavHost(navController, startDestination = HomeRoute, modifier = Modifier.islandSource()) {
-                composable<HomeRoute> { if (conn != null) HomeScreen(conn) else WelcomeScreen() }
-                composable<YouRoute> { YouScreen() }
-                composable<SettingsRoute> { SettingsScreen() }
-                composable<SearchRoute> { SearchScreen() }
-                composable<FavouritesRoute> { FavouritesScreen() }
-                composable<AssistRoute> { AssistScreen(it.toRoute<AssistRoute>().question) }
-                composable<NotificationsRoute> { NotificationsScreen(it.toRoute<NotificationsRoute>().server) }
-                composable<EntityLogbookRoute> { EntityLogbookScreen(it.toRoute<EntityLogbookRoute>().id) }
-                composable<ServerRoute> { ServerScreen(it.toRoute<ServerRoute>().id) }
-                composable<SignInRoute> { SignInScreen(it.toRoute<SignInRoute>().id) }
+                // Home keeps clear of the sides itself (its drawer must stay at the edge); the others here.
+                composable<HomeRoute> { if (conn != null) HomeScreen(conn) else Sides { WelcomeScreen() } }
+                composable<YouRoute> { Sides { YouScreen() } }
+                composable<SettingsRoute> { Sides { SettingsScreen() } }
+                composable<SearchRoute> { Sides { SearchScreen() } }
+                composable<FavouritesRoute> { Sides { FavouritesScreen() } }
+                composable<AssistRoute> { Sides { AssistScreen(it.toRoute<AssistRoute>().question) } }
+                composable<NotificationsRoute> { Sides { NotificationsScreen(it.toRoute<NotificationsRoute>().server) } }
+                composable<EntityLogbookRoute> { Sides { EntityLogbookScreen(it.toRoute<EntityLogbookRoute>().id) } }
+                composable<ServerRoute> { Sides { ServerScreen(it.toRoute<ServerRoute>().id) } }
+                composable<SignInRoute> { Sides { SignInScreen(it.toRoute<SignInRoute>().id) } }
             }
             DetailHost()
             CameraHost()
@@ -143,4 +158,10 @@ fun openTarget(nav: Navigator, target: String) {
         "history", "energy", "media", "todo", "calendar", "map" -> { nav.home(); HomeNav.page.value = head }
         else -> nav.home()
     }
+}
+
+/** Sideways, the navigation buttons and the camera cutout sit at the left or right edge: screens keep clear of them. */
+@Composable
+fun Sides(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal))) { content() }
 }
