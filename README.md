@@ -37,6 +37,10 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks. It's the Android versi
 - **Launcher shortcuts** (long-press the icon): Assist, Search entities, Favourites, Notifications; and `homectrl://` links (`homectrl://entity/light.kitchen`)
 - **App lock** with a PIN and optional fingerprint, private notifications, settings backup, and **English, Dutch, French and German**
 
+## Screenshots
+
+<p><img src=".github/assets/screenshots/1-overview.png" width="200" alt=""> <img src=".github/assets/screenshots/2-light.png" width="200" alt=""> <img src=".github/assets/screenshots/3-thermostat.png" width="200" alt=""> <img src=".github/assets/screenshots/4-media-players.png" width="200" alt=""></p>
+
 ## Requirements
 
 - Android 15 or newer, on a 64-bit ARM phone (nearly every phone from the last several years)
