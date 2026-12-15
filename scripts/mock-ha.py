@@ -54,6 +54,48 @@ STATES = dict([
     ent("todo.shopping_list", "2", friendly_name="Shopping list"),
     ent("calendar.home", "off", friendly_name="Home calendar"),
     ent("sun.sun", "above_horizon", friendly_name="Sun"),
+    # A Bambu Lab printer with an AMS (ha-bambulab's entities, found by device and translation key).
+    ent("sensor.x1c_nozzle_temperature", "219.6", friendly_name="X1C Nozzle", unit_of_measurement="°C"),
+    ent("number.x1c_nozzle_target", "220", friendly_name="X1C Nozzle target", unit_of_measurement="°C"),
+    ent("sensor.x1c_bed_temperature", "54.8", friendly_name="X1C Bed", unit_of_measurement="°C"),
+    ent("number.x1c_bed_target", "55", friendly_name="X1C Bed target", unit_of_measurement="°C"),
+    ent("sensor.x1c_chamber_temperature", "31", friendly_name="X1C Chamber", unit_of_measurement="°C"),
+    ent("sensor.x1c_print_progress", "42", friendly_name="X1C Progress", unit_of_measurement="%"),
+    ent("sensor.x1c_remaining_time", "83", friendly_name="X1C Remaining", unit_of_measurement="min"),
+    ent("sensor.x1c_end_time", "2026-12-15T20:30:00+00:00", friendly_name="X1C End time", device_class="timestamp"),
+    ent("sensor.x1c_print_status", "running", friendly_name="X1C Status"),
+    ent("sensor.x1c_current_stage", "printing", friendly_name="X1C Stage"),
+    ent("sensor.x1c_current_layer", "120", friendly_name="X1C Layer"),
+    ent("sensor.x1c_total_layer_count", "300", friendly_name="X1C Layers"),
+    ent("light.x1c_chamber_light", "on", friendly_name="X1C Chamber light"),
+    ent("fan.x1c_chamber_fan", "on", friendly_name="X1C Chamber fan", percentage=40),
+    ent("sensor.x1c_chamber_fan_speed", "40", friendly_name="X1C Chamber fan speed", unit_of_measurement="%"),
+    ent("sensor.x1c_cooling_fan_speed", "100", friendly_name="X1C Cooling fan speed", unit_of_measurement="%"),
+    ent("select.x1c_printing_speed", "standard", friendly_name="X1C Speed", options=["silent", "standard", "sport", "ludicrous"]),
+    ent("button.x1c_pause", "unknown", friendly_name="X1C Pause"),
+    ent("button.x1c_resume", "unavailable", friendly_name="X1C Resume"),
+    ent("button.x1c_stop", "unknown", friendly_name="X1C Stop"),
+    ent("binary_sensor.x1c_hms_errors", "on", friendly_name="X1C HMS", Count=1, **{"1-Error": "The AMS filament ran out.", "1-Severity": "Common", "1-Code": "HMS_0700_2000_0002_0001", "1-Wiki": "https://wiki.bambulab.com/en/x1/troubleshooting/hmscode/0700_2000_0002_0001"}),
+    ent("binary_sensor.x1c_print_error", "off", friendly_name="X1C Print error"),
+    ent("sensor.x1c_printable_objects", "3", friendly_name="X1C Objects", objects={"101": "Benchy", "102": "Cube", "103": "Clip"}),
+    ent("sensor.x1c_skipped_objects", "0", friendly_name="X1C Skipped", objects=[]),
+    ent("image.x1c_pick_image", "2026-12-15T10:00:00+00:00", friendly_name="X1C Pick image"),
+    ent("image.x1c_cover_image", "2026-12-15T10:00:00+00:00", friendly_name="X1C Cover", entity_picture="/api/camera_proxy/camera.demo"),
+    ent("sensor.ams_1_humidity_index", "2", friendly_name="AMS Humidity"),
+    ent("sensor.ams_1_temperature", "26.4", friendly_name="AMS Temperature", unit_of_measurement="°C"),
+    ent("sensor.ams_1_tray_1", "PLA Basic", friendly_name="AMS Tray 1", slot=1, color="#F44336FF", type="PLA", name="PLA Basic", remain_enabled=True, remain=72, active=True),
+    ent("sensor.ams_1_tray_2", "PETG", friendly_name="AMS Tray 2", slot=2, color="#2196F3FF", type="PETG", name="PETG HF", remain_enabled=True, remain=35),
+    ent("sensor.ams_1_tray_3", "PLA Matte", friendly_name="AMS Tray 3", slot=3, color="#FFFFFFFF", type="PLA", name="PLA Matte", remain_enabled=True, remain=90),
+    ent("sensor.ams_1_tray_4", "Empty", friendly_name="AMS Tray 4", slot=4, empty=True, type="Empty", color="#00000000"),
+    # A Chromecast with Google TV and an Android TV remote.
+    ent("media_player.chromecast", "playing", friendly_name="Chromecast", app_name="YouTube", supported_features=152463),
+    ent("remote.android_tv", "on", friendly_name="Android TV", supported_features=4),
+    ent("media_player.android_tv", "on", friendly_name="Android TV", volume_level=0.3, supported_features=152463),
+    # A Dreame vacuum with its map camera (calibration and rooms as Tasshack's integration has them).
+    ent("vacuum.dreame", "docked", friendly_name="Dreame", status="charging_completed", battery_level=100, fan_speed="standard", fan_speed_list=["silent", "standard", "strong", "turbo"], supported_features=14204, cleaned_area=12, cleaning_time=18),
+    ent("camera.dreame_map", "idle", friendly_name="Dreame map", calibration_points=[{"vacuum": {"x": 0, "y": 0}, "map": {"x": 0, "y": 300}}, {"vacuum": {"x": 8000, "y": 0}, "map": {"x": 400, "y": 300}}, {"vacuum": {"x": 0, "y": 6000}, "map": {"x": 0, "y": 0}}],
+        rooms={"1": {"name": "Kitchen", "x0": 200, "y0": 3200, "x1": 3800, "y1": 5800}, "2": {"name": "Living room", "x0": 4200, "y0": 200, "x1": 7800, "y1": 5800}, "3": {"name": "Hall", "x0": 200, "y0": 200, "x1": 3800, "y1": 2800}}),
+    ent("select.dreame_water_volume", "medium", friendly_name="Dreame Water volume", options=["low", "medium", "high"]),
 ])
 AREAS = [
     {"area_id": "kitchen", "name": "Kitchen", "icon": "mdi:silverware-fork-knife", "floor_id": "ground", "temperature_entity_id": "sensor.kitchen_temperature"},
@@ -61,12 +103,30 @@ AREAS = [
     {"area_id": "office", "name": "Office", "icon": "mdi:desk", "floor_id": "first"},
 ]
 FLOORS = [{"floor_id": "ground", "name": "Ground floor", "level": 0}, {"floor_id": "first", "name": "First floor", "level": 1}]
-DEVICES = [{"id": "dev_hue", "name": "Hue bridge", "area_id": "office"}, {"id": "dev_vac", "name": "Robot vacuum", "area_id": None}]
+DEVICES = [{"id": "dev_hue", "name": "Hue bridge", "area_id": "office"}, {"id": "dev_vac", "name": "Robot vacuum", "area_id": None},
+           {"id": "dev_x1c", "name": "X1C", "area_id": "office", "manufacturer": "Bambu Lab", "model": "X1C"},
+           {"id": "dev_ams", "name": "AMS 1", "area_id": "office", "manufacturer": "Bambu Lab", "model": "AMS"},
+           {"id": "dev_dreame", "name": "Dreame", "area_id": None, "manufacturer": "Dreametech", "model": "r2338"}]
 REG = [
     {"ei": "light.kitchen", "ai": "kitchen"}, {"ei": "sensor.kitchen_temperature", "ai": "kitchen"}, {"ei": "switch.coffee", "ai": "kitchen"},
     {"ei": "cover.living_blinds", "ai": "living_room"}, {"ei": "media_player.living_room", "ai": "living_room"}, {"ei": "climate.hvac", "ai": "living_room"},
     {"ei": "light.desk", "di": "dev_hue"}, {"ei": "vacuum.robot", "di": "dev_vac"}, {"ei": "sensor.phone_battery", "di": "dev_vac"},
-]
+    {"ei": "vacuum.dreame", "di": "dev_dreame"}, {"ei": "camera.dreame_map", "di": "dev_dreame"}, {"ei": "select.dreame_water_volume", "di": "dev_dreame"},
+] + [{"ei": e, "di": d, "pl": "bambu_lab", "tk": k} for e, d, k in [
+    ("sensor.x1c_nozzle_temperature", "dev_x1c", "nozzle_temp"), ("number.x1c_nozzle_target", "dev_x1c", "target_nozzle_temperature"),
+    ("sensor.x1c_bed_temperature", "dev_x1c", "bed_temp"), ("number.x1c_bed_target", "dev_x1c", "target_bed_temperature"),
+    ("sensor.x1c_chamber_temperature", "dev_x1c", "chamber_temp"), ("sensor.x1c_print_progress", "dev_x1c", "print_progress"),
+    ("sensor.x1c_remaining_time", "dev_x1c", "remaining_time"), ("sensor.x1c_end_time", "dev_x1c", "end_time"), ("sensor.x1c_print_status", "dev_x1c", "print_status"),
+    ("sensor.x1c_current_stage", "dev_x1c", "stage"), ("sensor.x1c_current_layer", "dev_x1c", "current_layer"), ("sensor.x1c_total_layer_count", "dev_x1c", "total_layers"),
+    ("light.x1c_chamber_light", "dev_x1c", "chamber_light"), ("fan.x1c_chamber_fan", "dev_x1c", "chamber_fan"), ("sensor.x1c_chamber_fan_speed", "dev_x1c", "chamber_fan_speed"),
+    ("sensor.x1c_cooling_fan_speed", "dev_x1c", "cooling_fan_speed"), ("select.x1c_printing_speed", "dev_x1c", "printing_speed"),
+    ("button.x1c_pause", "dev_x1c", "pause"), ("button.x1c_resume", "dev_x1c", "resume"), ("button.x1c_stop", "dev_x1c", "stop"),
+    ("binary_sensor.x1c_hms_errors", "dev_x1c", "hms_errors"), ("binary_sensor.x1c_print_error", "dev_x1c", "print_error"),
+    ("sensor.x1c_printable_objects", "dev_x1c", "printable_objects"), ("sensor.x1c_skipped_objects", "dev_x1c", "skipped_objects"),
+    ("image.x1c_pick_image", "dev_x1c", "pick_image"), ("image.x1c_cover_image", "dev_x1c", "cover_image"),
+    ("sensor.ams_1_humidity_index", "dev_ams", "humidity_index"), ("sensor.ams_1_temperature", "dev_ams", "ams_temp"),
+    ("sensor.ams_1_tray_1", "dev_ams", "tray"), ("sensor.ams_1_tray_2", "dev_ams", "tray"), ("sensor.ams_1_tray_3", "dev_ams", "tray"), ("sensor.ams_1_tray_4", "dev_ams", "tray"),
+]]
 TODO = [{"uid": "1", "summary": "Milk", "status": "needs_action"}, {"uid": "2", "summary": "Bread", "status": "completed"}]
 NOTIFICATIONS = {"welcome": {"notification_id": "welcome", "title": "Welcome", "message": "This is a **test** notification from the mock.", "created_at": "2026-12-15T09:00:00+00:00"}}
 DASHBOARD = {
@@ -101,6 +161,25 @@ DASHBOARD = {
             {"type": "conditional", "conditions": [{"condition": "state", "entity": "light.kitchen", "state": "on"}], "card": {"type": "markdown", "content": "The kitchen light is **on**."}},
             {"type": "picture-entity", "entity": "camera.demo"},
         ]},
+        {"title": "Custom", "path": "custom", "cards": [
+            {"type": "custom:ha-bambulab-print_status-card", "printer": "dev_x1c"},
+            {"type": "custom:ha-bambulab-print_status-card", "printer": "dev_x1c", "style": "simple"},
+            {"type": "custom:ha-bambulab-print_status-card", "printer": "MOCK", "style": "minimal", "show_percentage": True},
+            {"type": "custom:ha-bambulab-print_control-card", "printer": "dev_x1c"},
+            {"type": "custom:ha-bambulab-ams-card", "ams": "dev_ams", "subtitle": "AMS 1"},
+            {"type": "custom:ha-bambulab-ams-graphic-card", "ams": "dev_ams"},
+            {"type": "custom:ha-bambulab-ams-gauge-card", "ams": "dev_ams"},
+            {"type": "custom:ha-bambulab-spool-card", "spool": "dev_ams", "tray": 2},
+            {"type": "custom:ha-bambulab-error-card", "printer": "dev_x1c", "title": "Printer errors"},
+            {"type": "custom:ha-bambulab-skip_objects-card", "printer": "dev_x1c"},
+            {"type": "custom:ha-bambulab-filament-inventory-card"},
+            {"type": "custom:xiaomi-vacuum-map-card", "entity": "vacuum.dreame", "vacuum_platform": "Tasshack/dreame-vacuum", "map_source": {"camera": "camera.dreame_map"}, "title": "Dreame"},
+            {"type": "custom:ccwgtv-remote-card", "title": "Chromecast", "up": {"domain": "remote", "service": "send_command", "service_data": {"entity_id": "remote.android_tv", "command": "DPAD_UP"}},
+             "home": {"domain": "remote", "service": "send_command", "service_data": {"entity_id": "remote.android_tv", "command": "HOME"}},
+             "volume_up": {"domain": "media_player", "service": "volume_up", "service_data": {"entity_id": "media_player.chromecast"}}},
+            {"type": "custom:android-tv-card", "title": "Android TV", "remote_id": "remote.android_tv", "media_player_id": "media_player.android_tv",
+             "rows": [["back", "power", "home", "keyboard"], ["dpad"], ["volume_buttons"], ["youtube", "netflix", "slider"], ["touchpad"]]},
+        ]},
         {"title": "Sub", "path": "sub", "subview": True, "cards": [{"type": "tile", "entity": "vacuum.robot"}]},
     ],
 }
@@ -116,6 +195,19 @@ PANELS = {
 }
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGNk+M/AwMDAxMDAwMDAAAANBgEDEdbpqwAAAABJRU5ErkJggg==")
 CLIENTS = set()
+
+
+def png(w, h, pixel):
+    """A small PNG made here (no libraries): pixel(x, y) -> (r, g, b)."""
+    import zlib
+    raw = b"".join(b"\0" + bytes(c for x in range(w) for c in pixel(x, y)) for y in range(h))
+    def chunk(t, d):
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+
+
+# The vacuum's map: three rooms on a 400 × 300 picture (vacuum mm = map px × 20, y up).
+MAP_PNG = png(400, 300, lambda x, y: (70, 80, 90) if (x % 200 < 10 or y % 150 < 10) else (180, 190, 200) if x < 200 else (200, 190, 170))
 
 
 def iso(t):
@@ -235,6 +327,9 @@ async def ws_command(w, m):
         return await send_ws(w, {"id": i, "type": "event", "event": {"result": text, "listeners": {}}})
     if t == "call_service":
         await call_service(m.get("domain"), m.get("service"), m.get("service_data") or {}, m.get("target"))
+        print("  service", m.get("domain"), m.get("service"), json.dumps(m.get("service_data"))[:200], flush=True)
+        if m.get("domain") == "bambu_lab" and m.get("service") == "get_filament_inventory":
+            return await ok({"context": {}, "response": {"hits": [{"displayName": "PLA Basic Red", "filamentVendor": "Bambu Lab", "filamentType": "PLA", "color": "#F44336", "netWeight": 812, "deviceName": "X1C"}]}})
         if m.get("return_response"):
             eid = (m.get("target") or {}).get("entity_id")
             fc = [{"datetime": iso(time.time() + 86400 * k), "condition": ["sunny", "rainy", "cloudy", "partlycloudy", "snowy"][k % 5], "temperature": 8 + k, "templow": 2 + k} for k in range(1, 6)]
@@ -245,7 +340,7 @@ async def ws_command(w, m):
         "get_config": {"location_name": "Mock Home", "version": "2026.12.0", "unit_system": {"temperature": "°C"}},
         "config/area_registry/list": AREAS,
         "config/floor_registry/list": FLOORS,
-        "config/device_registry/list": DEVICES,
+        "config/device_registry/list": [dict({"manufacturer": None, "model": None}, **d) for d in DEVICES],
         "config/entity_registry/list_for_display": {"entities": REG},
         "frontend/get_icons": {"resources": {}},
         "get_panels": PANELS,
@@ -375,6 +470,8 @@ async def handle(r, w):
     elif path == "/api/conversation/process":
         m = json.loads(body or b"{}")
         respond(w, 200, {"response": {"speech": {"plain": {"speech": f"You said: {m.get('text')}"}}}, "conversation_id": "c1"})
+    elif path.startswith("/api/camera_proxy/camera.dreame_map"):
+        respond(w, 200, MAP_PNG, "image/png")
     elif path.startswith("/api/camera_proxy/"):
         respond(w, 200, PNG, "image/png")
     elif path.startswith("/api/calendars/"):

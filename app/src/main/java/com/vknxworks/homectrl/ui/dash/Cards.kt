@@ -228,7 +228,7 @@ fun HaCard(cfg: JsonElement, modifier: Modifier = Modifier, fill: Boolean = fals
         "iframe", "webpage" -> WebCard(cfg, m)
         "home-summary", "repairs", "updates" -> SummaryCard(cfg, m)
         "empty-state" -> EmptyStateCard(cfg, m)
-        else -> UnknownCard(cfg, m)
+        else -> if (com.vknxworks.homectrl.data.ha.Custom.known(cfg)) CustomCard(cfg, m) else UnknownCard(cfg, m)
     }
 }
 

@@ -73,7 +73,7 @@ class MockServerTest {
         val dashes = lovelace.refreshList(c)
         assertTrue(dashes.any { it.key == "" } && dashes.any { it.key == "home" })
         assertEquals("home", lovelace.defaultKey("m"))
-        assertEquals(listOf("Home", "Masonry", "Sub"), lovelace.fetchConfig(c, "")["views"].list.map { it["title"].str })
+        assertEquals(listOf("Home", "Masonry", "Custom", "Sub"), lovelace.fetchConfig(c, "")["views"].list.map { it["title"].str })
         val home = HomeStrategy.generate(c, lovelace.fetchConfig(c, "home")["strategy"])
         assertTrue(home["views"].list.any { it["path"].str == "areas-kitchen" })
         assertEquals("21.2°", HomeStrategy.summaryState(c, "climate"))
@@ -86,5 +86,51 @@ class MockServerTest {
         scope.cancel()
         dir.deleteRecursively()
         Unit
+    }
+}
+
+/** The custom cards' entities from the mock, found as the cards find them. */
+class MockCustomTest {
+    @Test
+    fun customCardsAgainstTheMock(): Unit = kotlinx.coroutines.runBlocking {
+        val base = System.getenv("HOMECTRL_MOCK")
+        org.junit.Assume.assumeTrue(base != null)
+        Tr.get = { "#$it" }
+        Tr.fmt = { id, a -> "#$id ${a.joinToString()}" }
+        val s = Session(Server(id = "m", externalUrl = base!!), Tokens("test-token", "", 0), null)
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+        val c = Conn("m", { s }, { _, _ -> }, { _, _ -> }, scope)
+        c.users += User.UI
+        c.start()
+        kotlinx.coroutines.withTimeout(10_000) { c.loaded.first { it } }
+        kotlinx.coroutines.withTimeout(10_000) { c.meta.first { it.registry.isNotEmpty() && it.devices.isNotEmpty() } }
+        val meta = c.meta.value
+        val printer = Bambu.device(meta, "MOCK", true)!!
+        val p = Bambu.entities(meta, c.entities.value, printer, Bambu.PRINTER_KEYS)
+        org.junit.Assert.assertEquals("sensor.x1c_nozzle_temperature", p["nozzle_temp"])
+        org.junit.Assert.assertTrue(Bambu.skipPossible(c.entities.value, p))
+        org.junit.Assert.assertEquals("X1C", Bambu.modelOf(meta, printer))
+        val ams = Bambu.entities(meta, c.entities.value, Bambu.device(meta, "MOCK", false)!!, Bambu.AMS_KEYS)
+        org.junit.Assert.assertEquals((1..4).map { "sensor.ams_1_tray_$it" }, (1..4).map { ams["tray_$it"] })
+        org.junit.Assert.assertEquals(1, Bambu.errors(null, c.entity("binary_sensor.x1c_hms_errors")).size)
+        val inv = c.call(com.vknxworks.homectrl.data.jo("type" to "call_service", "domain" to "bambu_lab", "service" to "get_filament_inventory", "service_data" to emptyMap<String, Any>(), "return_response" to true))
+        org.junit.Assert.assertEquals("PLA Basic Red", inv["response"]["hits"][0]["displayName"].str)
+        // The vacuum map: calibration and rooms from the map camera, the room call for the Dreame platform.
+        val cam = c.entity("camera.dreame_map")!!
+        val cal = Calibration.of(cam.attr("calibration_points"))!!
+        val (mx, my) = cal.map(2000.0, 4500.0)
+        org.junit.Assert.assertEquals(100.0, mx, 0.01)
+        org.junit.Assert.assertEquals(75.0, my, 0.01)
+        val plats = com.vknxworks.homectrl.data.JsonFormat.parseToJsonElement((java.io.File("src/main/assets/vacuum-platforms.json").takeIf { it.exists() } ?: java.io.File("app/src/main/assets/vacuum-platforms.json")).readText())
+        val modes = VacuumMap.modes(com.vknxworks.homectrl.data.jo(), VacuumMap.platform(plats, "Tasshack/dreame-vacuum"), cam)
+        org.junit.Assert.assertEquals(3, modes[0].predefined.size)
+        val call = VacuumMap.serviceCall(modes[0], "vacuum.dreame", VacuumMap.selectionValue(modes[0], MapSelection(picked = listOf(0)), 1), 1)!!
+        c.call(com.vknxworks.homectrl.data.jo("type" to "call_service", "domain" to call.service.substringBefore('.'), "service" to call.service.substringAfter('.'), "service_data" to call.data))
+        // A remote key goes through.
+        val r = Remotes.Config.of(com.vknxworks.homectrl.data.jo("remote_id" to "remote.android_tv"))
+        val k = r.key("DPAD_UP", false)!!
+        c.call(com.vknxworks.homectrl.data.jo("type" to "call_service", "domain" to "remote", "service" to "send_command", "service_data" to k.data))
+        c.stop()
+        scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
     }
 }

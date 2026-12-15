@@ -242,10 +242,9 @@ fun HomeScreen(conn: Conn) {
     LaunchedEffect(pendingView, views.size) {
         val want = pendingView ?: return@LaunchedEffect
         if (views.isEmpty()) return@LaunchedEffect
-        val i = findView(views, want)
-        if (i != null) {
-            if (views[i]["subview"].bool == true) subviews += views[i] else { subviews.clear(); viewIndex = tabViews.indexOfFirst { it.index == i }.coerceAtLeast(0) }
-        }
+        // Not there yet (the dashboard may still be loading): tried again when its views change.
+        val i = findView(views, want) ?: return@LaunchedEffect
+        if (views[i]["subview"].bool == true) subviews += views[i] else { subviews.clear(); viewIndex = tabViews.indexOfFirst { it.index == i }.coerceAtLeast(0) }
         pendingView = null
     }
 
