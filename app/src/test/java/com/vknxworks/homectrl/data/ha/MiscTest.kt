@@ -53,7 +53,7 @@ class MiscTest {
     fun oauthPage() {
         val p = OAuthFlow.page("You're <signed> in", "Go back", "Back")
         assertTrue(p.startsWith("HTTP/1.1 200 OK"))
-        assertTrue(p.contains("&lt;signed&gt;") && p.contains("homectrl://home"))
+        assertTrue(p.contains("&lt;signed&gt;") && p.contains("homectrl://signed-in"))
         val body = p.substringAfter("\r\n\r\n")
         assertTrue(p.contains("Content-Length: ${body.toByteArray().size}"))
     }

@@ -663,4 +663,5 @@
     <string name="bambu_inventory_failed">Couldn\'t load the filament inventory.</string>
     <string name="bambu_inventory_empty">No spools in the inventory.</string>
     <string name="time_left">%1$s left</string>
+    <string name="err_net_blocked">Android blocked HomeCtrl\'s network while it was in the background. Keep HomeCtrl open, or allow background data for HomeCtrl in the phone\'s settings (Apps › HomeCtrl › Mobile data and Wi-Fi), and try again.</string>
 </resources>

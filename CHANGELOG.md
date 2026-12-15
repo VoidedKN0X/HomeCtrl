@@ -4,6 +4,13 @@ What changed in each HomeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.1.1 (2026-12-15)
+
+### Fixed
+- **Signing in with the browser** no longer ends in "Can't find the server" on Android 15 and newer. The browser hands the sign-in back while HomeCtrl is still behind it, and Android blocks the network of apps that aren't in front; HomeCtrl now keeps the sign-in code until it is in front again and only then finishes signing in (once more if the network wasn't ready yet). "Back to HomeCtrl" on the browser page brings HomeCtrl to the front, and the page tries to do so by itself.
+- When Android blocks HomeCtrl's network, the error now says so, and how to allow background data for HomeCtrl, instead of "Can't find the server".
+- Without "Run in the background": connections that dropped while HomeCtrl was behind other apps reconnect as soon as it is in front again, battery reports wait for the network instead of being lost, and the buttons on notifications are sent once Android allows it.
+
 ## v0.1.0 (2026-12-15)
 
 The first Android version of HomeCtrl, the Ctrl series' native Home Assistant app (until now only on Linux phones).

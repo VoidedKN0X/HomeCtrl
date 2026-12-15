@@ -99,5 +99,10 @@ class Hub(private val store: ServerStore, private val scope: CoroutineScope, pri
         for (c in conns.values) if (!c.connected || c.session?.onLocal == false) c.reconnect()
     }
 
+    /** Android lets HomeCtrl use the network again: connections that dropped meanwhile try again now. */
+    fun networkAllowed() {
+        for (c in conns.values) if (!c.connected) c.reconnect()
+    }
+
     fun all(): Collection<Conn> = conns.values
 }

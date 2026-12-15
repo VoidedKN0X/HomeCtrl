@@ -26,8 +26,14 @@ import com.vknxworks.homectrl.ui.theme.HomeCtrlTheme
 
 class MainActivity : ComponentActivity() {
 
+    override fun onPause() {
+        com.vknxworks.homectrl.ui.Net.resumed.value = false
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
+        com.vknxworks.homectrl.ui.Net.resumed.value = true
         // The lock's time-away check (side trips such as a file picker end here).
         val c = container
         AppLock.onMainScreenShown(c.vault.enabled, c.settings.settings.value.lockTimeout.millis)
@@ -45,6 +51,12 @@ class MainActivity : ComponentActivity() {
         if (uri.scheme != "homectrl") return
         // Once only, also after the activity is recreated.
         intent.action = null
+        if (BuildConfig.DEBUG && uri.host == "debug") {
+            DebugHooks.run(this, uri)
+            return
+        }
+        // The browser sign-in's "Back to HomeCtrl": only brings HomeCtrl to the front, where the sign-in finishes.
+        if (uri.host == "signed-in") return
         UiState.open.value = listOfNotNull(uri.host, uri.path?.trim('/')?.takeIf { it.isNotEmpty() }).joinToString("/")
     }
 

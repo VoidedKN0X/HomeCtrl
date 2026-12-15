@@ -8,6 +8,8 @@ import com.vknxworks.homectrl.data.ha.Look
 import com.vknxworks.homectrl.data.ha.Tr
 import com.vknxworks.homectrl.ui.lock.AppLock
 import com.vknxworks.homectrl.ui.icons.Mdi
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 class HomeCtrlApp : Application() {
@@ -22,6 +24,17 @@ class HomeCtrlApp : Application() {
         Mdi.load(this)
         Look.available = Mdi.names()
         container = AppContainer(this)
+        com.vknxworks.homectrl.ui.Net.start(this)
+        // Android blocked the network while HomeCtrl was behind other apps without its background service:
+        // once it may again, dropped connections and held sensor reports go out.
+        container.appScope.launch {
+            com.vknxworks.homectrl.ui.Net.allowed.distinctUntilChanged().drop(1).collect { ok ->
+                if (ok) {
+                    container.hub.networkAllowed()
+                    container.background.networkAllowed()
+                }
+            }
+        }
         // Background work (notifications, sensors) starts once the saved settings are read.
         container.appScope.launch {
             container.settings.current()

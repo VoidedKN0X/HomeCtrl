@@ -23,6 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -95,6 +97,75 @@ fun WelcomeScreen() {
     }
 }
 
+/**
+ * A browser sign-in in progress. It lives outside the screen: the browser is in front while the person signs in,
+ * and Android may recreate HomeCtrl's screen meanwhile. The code that comes back is kept here and exchanged for
+ * tokens only once HomeCtrl is in front again (Android 15 and newer block the network of apps that are behind
+ * others), once more when that fails for a network reason.
+ */
+object PendingSignIn {
+    val busy = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val message = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, Boolean>?>(null)
+    /** Title of the server just signed in to, for the screen to go home; null when there's none. */
+    val done = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    private var job: kotlinx.coroutines.Job? = null
+    private var flow: OAuthFlow? = null
+
+    fun reset() {
+        if (job?.isActive == true) return
+        busy.value = false
+        message.value = null
+        done.value = null
+    }
+
+    fun cancel() {
+        flow?.cancel()
+        flow = null
+        job?.cancel()
+        job = null
+        busy.value = false
+    }
+
+    fun start(c: com.vknxworks.homectrl.AppContainer, f: OAuthFlow, reached: Server) {
+        cancel()
+        flow = f
+        busy.value = true
+        done.value = null
+        job = c.appScope.launch {
+            try {
+                val code = f.await(Tr.t(R.string.signed_in_done), Tr.t(R.string.go_back), Tr.t(R.string.go_back_button), Tr.t(R.string.signing_in_failed))
+                flow = null
+                message.value = Tr.t(R.string.signing_in) to false
+                val dd = reached.copy(auth = "oauth", clientId = f.clientId)
+                val tokens = com.vknxworks.homectrl.ui.Net.inFront { Rest.exchangeCode(Session(dd, null, null), code, f.clientId) }
+                done.value = completeSignIn(c, dd, tokens).title()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                message.value = errorText(e) to true
+            } finally {
+                busy.value = false
+            }
+        }
+    }
+}
+
+/** Saves a server once signed in and makes it the active one. */
+suspend fun completeSignIn(c: com.vknxworks.homectrl.AppContainer, d: Server, tokens: Tokens): Server {
+    val cfg = com.vknxworks.homectrl.ui.Net.inFront { Rest.config(Session(d, tokens, null)) }
+    var s = d
+    if (s.name.isEmpty()) s = s.copy(name = cfg["location_name"].str.orEmpty())
+    s = s.copy(haVersion = cfg["version"].str.orEmpty(), secret = "")
+    try {
+        c.servers.add(s, tokens)
+    } catch (e: Exception) {
+        throw ApiError.from(e)
+    }
+    c.settings.update { it.copy(activeServer = s.id) }
+    c.hub.restartAll()
+    c.backgroundChanged()
+    return s
+}
+
 /** Adding a server, or signing in to one again: addresses, then the browser or a long-lived access token. */
 @Composable
 fun SignInScreen(existing: String?) {
@@ -107,21 +178,30 @@ fun SignInScreen(existing: String?) {
     var remote by remember { mutableStateOf(old?.externalUrl.orEmpty()) }
     var token by remember { mutableStateOf("") }
     var useToken by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+    remember { PendingSignIn.reset() }
+    val busy by PendingSignIn.busy.collectAsState()
+    val pendingMessage by PendingSignIn.message.collectAsState()
+    // Leaving the screen (back) stops a sign-in that's waiting for the browser; Android recreating the screen
+    // while the browser is in front doesn't.
+    DisposableEffect(Unit) { onDispose { if (com.vknxworks.homectrl.ui.Net.resumed.value) PendingSignIn.cancel() } }
     var trust by remember { mutableStateOf<Pair<Tls.CertInfo, CompletableDeferred<Boolean>>?>(null) }
-    var flow by remember { mutableStateOf<OAuthFlow?>(null) }
-    DisposableEffect(Unit) { onDispose { flow?.cancel() } }
+    val done by PendingSignIn.done.collectAsState()
+    LaunchedEffect(done) {
+        val t = done ?: return@LaunchedEffect
+        PendingSignIn.done.value = null
+        toast(context, Tr.f(R.string.signed_in_to, t))
+        nav.home()
+    }
 
     fun draft(): Server? {
         val ln = normaliseAddress(local)
         val rn = normaliseAddress(remote)
         if (local.isBlank() && remote.isBlank()) {
-            message = Tr.t(R.string.enter_address) to true
+            PendingSignIn.message.value = Tr.t(R.string.enter_address) to true
             return null
         }
         if ((local.isNotBlank() && ln == null) || (remote.isNotBlank() && rn == null)) {
-            message = Tr.t(R.string.not_an_address) to true
+            PendingSignIn.message.value = Tr.t(R.string.not_an_address) to true
             return null
         }
         return (old ?: Server(id = UUID.randomUUID().toString(), sensorIntervalMin = 15)).copy(internalUrl = ln.orEmpty(), externalUrl = rn.orEmpty())
@@ -156,49 +236,26 @@ fun SignInScreen(existing: String?) {
     }
 
     suspend fun finish(d: Server, tokens: Tokens) {
-        val cfg = Rest.config(Session(d, tokens, null))
-        var s = d
-        if (s.name.isEmpty()) s = s.copy(name = cfg["location_name"].str.orEmpty())
-        s = s.copy(haVersion = cfg["version"].str.orEmpty(), secret = "")
-        try {
-            c.servers.add(s, tokens)
-        } catch (e: Exception) {
-            throw ApiError.from(e)
-        }
-        c.settings.update { it.copy(activeServer = s.id) }
-        c.hub.restartAll()
-        c.backgroundChanged()
-        withContext(Dispatchers.Main) {
-            toast(context, Tr.f(R.string.signed_in_to, s.title()))
-            nav.home()
-        }
+        PendingSignIn.done.value = completeSignIn(c, d, tokens).title()
     }
 
     fun browser() {
         val d = draft() ?: return
-        busy = true
-        message = Tr.t(R.string.looking_for_server) to false
+        PendingSignIn.busy.value = true
+        PendingSignIn.message.value = Tr.t(R.string.looking_for_server) to false
         scope.launch {
             try {
                 val (session, reached) = reach(d)
                 val base = session.currentBase ?: throw ApiError.NoAddress
                 val f = withContext(Dispatchers.IO) { OAuthFlow.start(base) }
-                flow = f
-                message = Tr.t(R.string.sign_in_in_browser) to false
+                PendingSignIn.message.value = Tr.t(R.string.sign_in_in_browser) to false
+                PendingSignIn.start(c, f, reached)
                 AppLock.expectReturn()
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(f.authorizeUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                val code = f.await(Tr.t(R.string.signed_in_done), Tr.t(R.string.go_back), Tr.t(R.string.go_back_button), Tr.t(R.string.signing_in_failed))
-                flow = null
-                message = Tr.t(R.string.signing_in) to false
-                val dd = reached.copy(auth = "oauth", clientId = f.clientId)
-                val s2 = Session(dd, null, null)
-                val tokens = Rest.exchangeCode(s2, code, f.clientId)
-                finish(dd, tokens)
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                message = errorText(e) to true
-            } finally {
-                busy = false
+                PendingSignIn.cancel()
+                PendingSignIn.message.value = errorText(e) to true
             }
         }
     }
@@ -206,20 +263,20 @@ fun SignInScreen(existing: String?) {
     fun withToken() {
         val d = draft() ?: return
         if (token.isBlank()) {
-            message = Tr.t(R.string.paste_token) to true
+            PendingSignIn.message.value = Tr.t(R.string.paste_token) to true
             return
         }
-        busy = true
-        message = Tr.t(R.string.looking_for_server) to false
+        PendingSignIn.busy.value = true
+        PendingSignIn.message.value = Tr.t(R.string.looking_for_server) to false
         scope.launch {
             try {
                 val (_, reached) = reach(d)
                 finish(reached.copy(auth = "token", clientId = ""), Tokens(token.trim(), "", 0))
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                message = errorText(e) to true
+                PendingSignIn.message.value = errorText(e) to true
             } finally {
-                busy = false
+                PendingSignIn.busy.value = false
             }
         }
     }
@@ -234,7 +291,7 @@ fun SignInScreen(existing: String?) {
                     FieldNote(stringResource(R.string.address_example))
                 }
             }
-            message?.let { (m, err) ->
+            pendingMessage?.let { (m, err) ->
                 Text(m, style = MaterialTheme.typography.bodyMedium, color = if (err) CtrlColors.Error else CtrlColors.Muted, modifier = Modifier.padding(horizontal = Gutter + 4.dp, vertical = 8.dp))
             }
             Column(Modifier.padding(horizontal = Gutter, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

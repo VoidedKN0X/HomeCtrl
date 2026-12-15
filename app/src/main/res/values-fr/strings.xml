@@ -634,4 +634,5 @@
     <string name="bambu_inventory_failed">Impossible de charger l\'inventaire des filaments.</string>
     <string name="bambu_inventory_empty">Aucune bobine dans l\'inventaire.</string>
     <string name="time_left">%1$s restant</string>
+    <string name="err_net_blocked">Android a bloqué le réseau de HomeCtrl pendant qu\'il était en arrière-plan. Gardez HomeCtrl ouvert, ou autorisez les données en arrière-plan pour HomeCtrl dans les paramètres du téléphone (Applications › HomeCtrl › Données mobiles et Wi-Fi), puis réessayez.</string>
 </resources>

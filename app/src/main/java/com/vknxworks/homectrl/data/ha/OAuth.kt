@@ -95,7 +95,8 @@ class OAuthFlow private constructor(private val socket: ServerSocket, val client
 
         /** A small page in HomeCtrl's colours; with [back], a button that takes you back to the app. */
         fun page(title: String, body: String, back: String?): String {
-            val button = if (back != null) "<p><a class=b href=\"homectrl://home\">${esc(back)}</a></p>" else ""
+            // With a way back: the button, and an attempt to go back by itself (browsers may ask first).
+            val button = if (back != null) "<p><a class=b href=\"homectrl://signed-in\">${esc(back)}</a></p><script>setTimeout(function(){location.href='homectrl://signed-in'},300)</script>" else ""
             val html = "<!doctype html><html><head><meta charset=utf-8><meta name=viewport content=\"width=device-width\"><title>HomeCtrl</title>" +
                 "<style>body{font-family:sans-serif;background:#0C1011;color:#EBEDE8;display:flex;min-height:90vh;align-items:center;justify-content:center;text-align:center;padding:24px}" +
                 "h1{font-size:28px}p{color:#B9BFB0}b{color:#22D3EE}a.b{display:inline-block;margin-top:16px;padding:14px 26px;border-radius:999px;background:#22D3EE;color:#00363F;text-decoration:none;font-weight:600}</style></head>" +

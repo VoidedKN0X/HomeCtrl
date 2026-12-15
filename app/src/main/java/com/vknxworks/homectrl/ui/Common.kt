@@ -81,6 +81,7 @@ fun toast(context: Context, text: String) {
 
 /** An error in words. */
 fun errorText(e: Throwable): String {
+    if (Net.isBlockedFailure(e)) return Tr.t(R.string.err_net_blocked)
     val a = ApiError.from(e)
     return when (a) {
         is ApiError.Status -> when (a.code) {

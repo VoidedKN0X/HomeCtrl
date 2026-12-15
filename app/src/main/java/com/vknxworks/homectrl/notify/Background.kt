@@ -232,7 +232,7 @@ class Background(private val c: AppContainer) {
         val nid = target.substringAfter('|')
         withdraw("pn-$sid-$nid")
         val conn = c.hub.conn(sid) ?: return
-        c.appScope.launch { runCatching { conn.service("persistent_notification", "dismiss", null, jo("notification_id" to nid)) } }
+        c.appScope.launch { runCatching { com.vknxworks.homectrl.ui.Net.whenAllowed { conn.service("persistent_notification", "dismiss", null, jo("notification_id" to nid)) } } }
     }
 
     // ------------------------------------------------------------ events and push
@@ -282,7 +282,7 @@ class Background(private val c: AppContainer) {
         c.appScope.launch {
             val reg = runCatching { c.servers.registration(sid) }.getOrNull() ?: return@launch
             val session = c.hub.session(sid) ?: return@launch
-            runCatching { Rest.webhook(session, reg, "fire_event", jo("event_type" to "mobile_app_notification_action", "event_data" to mapOf("action" to act, "tag" to tag))) }
+            runCatching { com.vknxworks.homectrl.ui.Net.whenAllowed { Rest.webhook(session, reg, "fire_event", jo("event_type" to "mobile_app_notification_action", "event_data" to mapOf("action" to act, "tag" to tag))) } }
         }
     }
 
@@ -326,10 +326,24 @@ class Background(private val c: AppContainer) {
         return reg
     }
 
+    /** Sensor reports that waited because Android blocked HomeCtrl's network (no background service running). */
+    private val heldReports = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /** Android lets HomeCtrl use the network again: sends the reports that waited. */
+    fun networkAllowed() {
+        val ids = heldReports.toList()
+        heldReports.clear()
+        ids.forEach { report(it) }
+    }
+
     fun report(id: String) {
         c.appScope.launch {
             val s = c.servers.get(id) ?: return@launch
             if (!s.reportSensors) return@launch
+            if (com.vknxworks.homectrl.ui.Net.blocked.value && !com.vknxworks.homectrl.ui.Net.resumed.value) {
+                heldReports += id
+                return@launch
+            }
             var reg = runCatching { c.servers.registration(id) }.getOrNull() ?: return@launch
             val session = c.hub.session(id) ?: return@launch
             val b = Sensors.battery(ctx)

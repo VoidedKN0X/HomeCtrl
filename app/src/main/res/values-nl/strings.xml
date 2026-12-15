@@ -630,4 +630,5 @@
     <string name="bambu_inventory_failed">Kon de filamentvoorraad niet laden.</string>
     <string name="bambu_inventory_empty">Geen spoelen in de voorraad.</string>
     <string name="time_left">nog %1$s</string>
+    <string name="err_net_blocked">Android blokkeerde het netwerk van HomeCtrl terwijl het op de achtergrond stond. Houd HomeCtrl open, of sta achtergronddata toe voor HomeCtrl in de instellingen van de telefoon (Apps › HomeCtrl › Mobiele data en wifi), en probeer het opnieuw.</string>
 </resources>

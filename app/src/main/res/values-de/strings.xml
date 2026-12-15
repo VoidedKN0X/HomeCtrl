@@ -634,4 +634,5 @@
     <string name="bambu_inventory_failed">Der Filamentbestand konnte nicht geladen werden.</string>
     <string name="bambu_inventory_empty">Keine Spulen im Bestand.</string>
     <string name="time_left">noch %1$s</string>
+    <string name="err_net_blocked">Android hat das Netzwerk von HomeCtrl blockiert, während es im Hintergrund war. Lass HomeCtrl geöffnet oder erlaube Hintergrunddaten für HomeCtrl in den Einstellungen des Telefons (Apps › HomeCtrl › Mobile Daten und WLAN) und versuche es erneut.</string>
 </resources>
