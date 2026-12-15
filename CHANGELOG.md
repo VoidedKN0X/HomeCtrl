@@ -4,6 +4,11 @@ What changed in each HomeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.1.3 (2026-12-15)
+
+### Fixed
+- **Icons that showed as an empty circle are drawn now**: the YouTube TV and TV keys on remote cards, "Return to base" and the cleaning options on vacuum cards, and 100 more icons dashboards often use (appliances, pets, garden, energy, rooms). HomeCtrl bundles them from the Material Design Icons Home Assistant uses.
+
 ## v0.1.2 (2026-12-15)
 
 ### Fixed

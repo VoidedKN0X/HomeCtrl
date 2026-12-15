@@ -4,6 +4,7 @@ import com.vknxworks.homectrl.data.jo
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -52,5 +53,23 @@ class LookTest {
         for (w in listOf("sunny", "clear-night", "partlycloudy", "cloudy", "fog", "rainy", "pouring", "lightning", "lightning-rainy", "snowy", "snowy-rainy", "hail", "windy", "windy-variant", "exceptional")) {
             assertEquals("mdi:" + Look.weatherIcon(w), Look.bundled("mdi:" + Look.weatherIcon(w)))
         }
+    }
+
+    /** Every icon name the app's code, custom cards and bundled data use is in the bundled set, so none falls back to a generic icon. */
+    @Test
+    fun referencedIconsAreBundled() {
+        val main = File("src/main").takeIf { it.exists() } ?: File("app/src/main")
+        val bundled = File(main, "assets/mdi.tsv").readLines().map { it.substringBefore('\t') }.toSet()
+        val name = Regex("""(?:mdi|hass):([a-z0-9-]+)(?=["\\])""")
+        val missing = sortedSetOf<String>()
+        var seen = 0
+        val files = File(main, "java").walk().filter { it.extension == "kt" } + File(main, "assets/vacuum-platforms.json")
+        for (f in files) for (m in name.findAll(f.readText())) {
+            seen++
+            if (m.groupValues[1] !in bundled) missing += "${f.name}: ${m.groupValues[1]}"
+        }
+        for (l in listOf("0", "1", "2", "3", "negative-1")) assertTrue("home-floor-$l", "home-floor-$l" in bundled)
+        assertTrue("only $seen icon names found", seen > 100)
+        assertEquals(emptySet<String>(), missing)
     }
 }
