@@ -135,7 +135,7 @@ fun SearchScreen() {
                         Text(listOfNotNull(conn?.areaOf(id)?.let { conn.areaName(it) }, id).joinToString(" · "), style = CtrlType.Data, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (e.domain in setOf("light", "switch", "fan", "input_boolean", "automation", "siren", "humidifier") && !e.unavailable) CtrlSwitch(e.state == "on", { on -> act(context, e, e.domain, if (on) "turn_on" else "turn_off") })
-                    else Text(Model.stateText(e), style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, maxLines = 1, modifier = Modifier.widthIn(max = 140.dp))
+                    else Text(Model.stateText(e), style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 140.dp))
                 }
             }
         }

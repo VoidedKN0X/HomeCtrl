@@ -185,7 +185,7 @@ fun EntityPicker(title: String, onDismiss: () -> Unit, onPick: (String) -> Unit)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(name, style = MaterialTheme.typography.bodyLarge, color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(id, style = CtrlType.Data, color = CtrlColors.Muted, maxLines = 1)
+                        Text(id, style = CtrlType.Data, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

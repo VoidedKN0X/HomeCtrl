@@ -298,7 +298,7 @@ fun HomeScreen(conn: Conn) {
                                     ) {
                                         val icon = v["icon"].str
                                         if (icon != null) MdiIcon(Look.mdi(icon), size = 20.dp, tint = if (sel) CtrlColors.OnAccent else CtrlColors.Text, contentDescription = viewTitle(v, i))
-                                        else Text(viewTitle(v, i), style = MaterialTheme.typography.labelLarge, color = if (sel) CtrlColors.OnAccent else CtrlColors.Text, maxLines = 1)
+                                        else Text(viewTitle(v, i), style = MaterialTheme.typography.labelLarge, color = if (sel) CtrlColors.OnAccent else CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }

@@ -439,7 +439,7 @@ fun MediaControls(e: Entity, big: Boolean) {
         val title = e.attrStr("media_title")
         val artist = e.attrStr("media_artist") ?: e.attrStr("media_album_name") ?: e.attrStr("app_name")
         if (title != null) Text(title, style = MaterialTheme.typography.titleMedium, color = CtrlColors.Text, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (artist != null) Text(artist, style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted, textAlign = TextAlign.Center, maxLines = 1)
+        if (artist != null) Text(artist, style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             if (sup and 16L != 0L) RoundButton("mdi:skip-previous", stringResource(R.string.previous)) { act(context, e, "media_player", "media_previous_track") }
             val playing = e.state == "playing"

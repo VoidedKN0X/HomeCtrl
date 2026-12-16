@@ -740,7 +740,7 @@ private fun Chip(text: String, icon: String? = null, tint: Color = CtrlColors.Te
         if (icon != null) MdiIcon(Look.mdi(icon) ?: icon, size = 16.dp, tint = tint)
         if (text.isNotEmpty()) {
             if (icon != null) Spacer(Modifier.width(3.dp))
-            Text(text, style = MaterialTheme.typography.labelMedium, color = Color.White, maxLines = 1)
+            Text(text, style = MaterialTheme.typography.labelMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
