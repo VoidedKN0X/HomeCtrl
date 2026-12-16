@@ -477,7 +477,7 @@ fun EntityRow(entry: JsonElement, card: JsonElement) {
         } else if (e.domain == "lock") {
             TextButton(onClick = { quick(context, e) }) { Text(stringResource(if (e.state == "locked") R.string.unlock else R.string.lock), color = CtrlColors.AccentText) }
         } else {
-            Text(stateOf(e, cfg), style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted, maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.padding(start = 8.dp))
+            Text(stateOf(e, cfg), style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.padding(start = 8.dp))
         }
     }
 }
@@ -528,7 +528,7 @@ fun GlanceCard(cfg: JsonElement, modifier: Modifier = Modifier) {
                     Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).haTap(c, id, Default.MORE_INFO).padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         if (cfg["show_name"].bool != false) Text(c["name"].str ?: id?.let { conn?.name(it) }.orEmpty(), style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (cfg["show_icon"].bool != false) MdiIcon(iconOf(e, c), size = 26.dp, tint = entityColour(e, cfg["state_color"].bool?.let { if (it) "state" else null }))
-                        if (cfg["show_state"].bool != false && c["show_state"].bool != false) Text(e?.let { stateOf(it, c) } ?: "–", style = MaterialTheme.typography.bodySmall, color = CtrlColors.Text, maxLines = 1)
+                        if (cfg["show_state"].bool != false && c["show_state"].bool != false) Text(e?.let { stateOf(it, c) } ?: "–", style = MaterialTheme.typography.bodySmall, color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
@@ -587,8 +587,8 @@ fun Badge(b0: JsonElement, small: Boolean = false) {
         Column {
             val showName = b["show_name"].bool == true
             val showState = b["show_state"].bool != false
-            if (showName && showState) Text(nameOf(b, id, conn), style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, maxLines = 1)
-            Text(if (showState && e != null) stateContent(e, b, conn?.temperatureUnit ?: "°C") else nameOf(b, id, conn), style = MaterialTheme.typography.labelMedium, color = CtrlColors.Text, maxLines = 1)
+            if (showName && showState) Text(nameOf(b, id, conn), style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(if (showState && e != null) stateContent(e, b, conn?.temperatureUnit ?: "°C") else nameOf(b, id, conn), style = MaterialTheme.typography.labelMedium, color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -869,7 +869,7 @@ fun AreaCard(cfg: JsonElement, modifier: Modifier = Modifier) {
                     MdiIcon(Look.mdi(area?.icon) ?: "mdi:texture-box", size = 22.dp, tint = CtrlColors.AccentText)
                 }
                 Text(area?.name ?: areaId, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (sensorText.isNotEmpty()) Text(sensorText, style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, maxLines = 1)
+                if (sensorText.isNotEmpty()) Text(sensorText, style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -918,7 +918,7 @@ fun PictureEntityCard(cfg: JsonElement, modifier: Modifier = Modifier) {
         if (cfg["show_name"].bool != false || cfg["show_state"].bool != false) {
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.Bottom) {
                 Row(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    if (cfg["show_name"].bool != false) Text(nameOf(cfg, id, conn), style = MaterialTheme.typography.bodyMedium, color = Color.White, modifier = Modifier.weight(1f), maxLines = 1)
+                    if (cfg["show_name"].bool != false) Text(nameOf(cfg, id, conn), style = MaterialTheme.typography.bodyMedium, color = Color.White, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (cfg["show_state"].bool != false && e != null) Text(Model.stateText(e), style = MaterialTheme.typography.bodyMedium, color = Color.White)
                 }
             }
@@ -933,7 +933,7 @@ fun PictureGlanceCard(cfg: JsonElement, modifier: Modifier = Modifier) {
     PictureBox(path, modifier.haTap(cfg, Grid.ent(cfg) ?: camera, Default.MORE_INFO), refreshMs = if (camera != null) 10_000 else 0, aspect = aspectOf(cfg)) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.Bottom) {
             Row(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(cfg["title"].str.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = Color.White, modifier = Modifier.weight(1f), maxLines = 1)
+                Text(cfg["title"].str.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = Color.White, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 for (x in cfg["entities"].list) {
                     val c = if (x is JsonPrimitive) jo("entity" to x.content) else x
                     val id = Grid.ent(c) ?: continue
@@ -1031,7 +1031,7 @@ fun SummaryCard(cfg: JsonElement, modifier: Modifier = Modifier) {
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(c.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) { MdiIcon(icon, size = 22.dp, tint = c) }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = CtrlColors.Text, maxLines = 1)
+                Text(title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (state.isNotEmpty()) Text(state, style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

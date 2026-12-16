@@ -4,6 +4,11 @@ What changed in each HomeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.1.4 (2026-12-16)
+
+### Fixed
+- With large text or display size, card titles that don't fit end in "…" instead of being cut off mid-word ("Maintenan").
+
 ## v0.1.3 (2026-12-15)
 
 ### Fixed
