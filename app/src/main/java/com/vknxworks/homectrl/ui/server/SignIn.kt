@@ -40,6 +40,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vknxworks.homectrl.R
+import com.vknxworks.homectrl.data.ha.PrivateHosts
 import com.vknxworks.homectrl.container
 import com.vknxworks.homectrl.data.get
 import com.vknxworks.homectrl.data.ha.ApiError
@@ -169,6 +170,7 @@ suspend fun completeSignIn(c: com.vknxworks.homectrl.AppContainer, d: Server, to
 /** Adding a server, or signing in to one again: addresses, then the browser or a long-lived access token. */
 @Composable
 fun SignInScreen(existing: String?) {
+    com.vknxworks.homectrl.ui.lock.SecretScreen()
     val context = LocalContext.current
     val c = context.container
     val nav = LocalNavigator.current
@@ -202,6 +204,12 @@ fun SignInScreen(existing: String?) {
         }
         if ((local.isNotBlank() && ln == null) || (remote.isNotBlank() && rn == null)) {
             PendingSignIn.message.value = Tr.t(R.string.not_an_address) to true
+            return null
+        }
+        // Plain HTTP only to your own network: the token must not cross the internet unencrypted. An address
+        // that was already saved like that keeps working (the server's page warns about it).
+        if (listOf(ln to old?.internalUrl, rn to old?.externalUrl).any { (now, before) -> now != null && now != before && PrivateHosts.isPublicPlainHttp(now) }) {
+            PendingSignIn.message.value = Tr.t(R.string.plain_http_public) to true
             return null
         }
         return (old ?: Server(id = UUID.randomUUID().toString(), sensorIntervalMin = 15)).copy(internalUrl = ln.orEmpty(), externalUrl = rn.orEmpty())

@@ -227,7 +227,8 @@ fun normaliseAddress(raw: String): String? {
     val withScheme = when {
         s.contains("://") -> s
         s.endsWith(".ui.nabu.casa") || (!s.contains(':') && s.contains('.') && !s.endsWith(".local") && !isIp) -> "https://$s"
-        s.contains(':') -> "http://$s"
+        // With a port and no scheme: plain HTTP on your own network (the usual 192.168…:8123), HTTPS anywhere else.
+        s.contains(':') -> if (PrivateHosts.isPrivateHost(s.substringBefore('/').let { h -> if (h.startsWith("[")) h.substringBefore(']').trim('[') else h.substringBeforeLast(':') })) "http://$s" else "https://$s"
         else -> "http://$s:8123"
     }
     val u = runCatching { URI(withScheme) }.getOrNull() ?: return null

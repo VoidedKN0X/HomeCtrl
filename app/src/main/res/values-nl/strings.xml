@@ -631,4 +631,6 @@
     <string name="bambu_inventory_empty">Geen spoelen in de voorraad.</string>
     <string name="time_left">nog %1$s</string>
     <string name="err_net_blocked">Android blokkeerde het netwerk van HomeCtrl terwijl het op de achtergrond stond. Houd HomeCtrl open, of sta achtergronddata toe voor HomeCtrl in de instellingen van de telefoon (Apps › HomeCtrl › Mobiele data en wifi), en probeer het opnieuw.</string>
+    <string name="plain_http_public">Gewoon http:// werkt alleen voor adressen op je eigen netwerk (zoals 192.168…, homeassistant.local of een Tailscale-adres). Gebruik https:// voor een adres op internet.</string>
+    <string name="plain_http_warning">Deze server wordt bereikt via gewoon HTTP over internet: je aanmelding en alles wat je doet kan onderweg worden meegelezen. Wijzig het adres naar https://.</string>
 </resources>

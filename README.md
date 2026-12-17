@@ -66,6 +66,8 @@ If the Obtainium button doesn't open the app, add `https://github.com/VoidedKN0X
 2. Tap **Sign in with the browser**, sign in on Home Assistant's page, then tap **Back to HomeCtrl** (or switch back yourself). Or tap **Use an access token instead** and paste a long-lived access token (your Home Assistant profile › Security).
 3. Your dashboards show. The ☰ opens the drawer with your other dashboards and pages; tap an entity for its details.
 
+**A tip for safety:** sign in with a Home Assistant user that isn't an administrator (Settings › People › Users in Home Assistant, **Administrator** off) unless you need the admin pages on your phone. A lost or stolen sign-in can then switch your lights, but not change your Home Assistant's settings, users or add-ons. An address over plain `http://` is only accepted for your own network (192.168…, `homeassistant.local`, a Tailscale address); anything on the internet needs `https://`.
+
 Notifications, events, the notify target and battery sensors are turned on per server: tap your name at the bottom of the drawer, then the cog next to the server. Settings are in the drawer and on the You page.
 
 ## Is it safe to install?

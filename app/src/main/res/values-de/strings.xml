@@ -262,7 +262,7 @@
     <string name="disarm">Unscharf schalten</string>
     <string name="unlock">Entriegeln</string>
     <string name="couldnt_open_link">Der Link konnte nicht geöffnet werden</string>
-    <string name="ch_ha">Home-Assistant-Benachrichtigungen</string>
+    <string name="ch_ha">Home-Assistant-Benach&#173;richtigungen</string>
     <string name="ch_high">Dringende Benachrichtigungen</string>
     <string name="ch_service">Läuft im Hintergrund</string>
     <string name="new_notification">Neue Benachrichtigung von Home Assistant</string>
@@ -525,7 +525,7 @@
     <string name="trusted_certs_footer">Selbstsignierte Zertifikate, die du bestätigt hast. Vergiss eines, um erneut gefragt zu werden.</string>
     <string name="forget">Vergessen</string>
     <string name="notifications_and_sensors">Benachrichtigungen und Sensoren</string>
-    <string name="ha_notifications">Home-Assistant-Benachrichtigungen</string>
+    <string name="ha_notifications">Home-Assistant-Benach&#173;richtigungen</string>
     <string name="ha_notifications_sub">Seine Benachrichtigungen (dauerhafte Benachrichtigungen) auf diesem Handy zeigen</string>
     <string name="events">Ereignisse</string>
     <string name="none">Keine</string>
@@ -635,4 +635,6 @@
     <string name="bambu_inventory_empty">Keine Spulen im Bestand.</string>
     <string name="time_left">noch %1$s</string>
     <string name="err_net_blocked">Android hat das Netzwerk von HomeCtrl blockiert, während es im Hintergrund war. Lass HomeCtrl geöffnet oder erlaube Hintergrunddaten für HomeCtrl in den Einstellungen des Telefons (Apps › HomeCtrl › Mobile Daten und WLAN) und versuche es erneut.</string>
+    <string name="plain_http_public">Einfaches http:// funktioniert nur für Adressen in deinem eigenen Netz (wie 192.168…, homeassistant.local oder eine Tailscale-Adresse). Nutze https:// für eine Adresse im Internet.</string>
+    <string name="plain_http_warning">Dieser Server wird über einfaches HTTP im Internet erreicht: Deine Anmeldung und alles, was du tust, kann unterwegs mitgelesen werden. Ändere die Adresse auf https://.</string>
 </resources>

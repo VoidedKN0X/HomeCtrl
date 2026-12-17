@@ -635,4 +635,6 @@
     <string name="bambu_inventory_empty">Aucune bobine dans l\'inventaire.</string>
     <string name="time_left">%1$s restant</string>
     <string name="err_net_blocked">Android a bloqué le réseau de HomeCtrl pendant qu\'il était en arrière-plan. Gardez HomeCtrl ouvert, ou autorisez les données en arrière-plan pour HomeCtrl dans les paramètres du téléphone (Applications › HomeCtrl › Données mobiles et Wi-Fi), puis réessayez.</string>
+    <string name="plain_http_public">Le simple http:// ne fonctionne que pour les adresses de votre propre réseau (comme 192.168…, homeassistant.local ou une adresse Tailscale). Utilisez https:// pour une adresse sur Internet.</string>
+    <string name="plain_http_warning">Ce serveur est joint en simple HTTP sur Internet : votre connexion et tout ce que vous faites peuvent être lus en chemin. Passez l\'adresse en https://.</string>
 </resources>

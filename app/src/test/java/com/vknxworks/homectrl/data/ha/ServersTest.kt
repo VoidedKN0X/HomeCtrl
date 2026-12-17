@@ -16,6 +16,11 @@ class ServersTest {
         assertEquals("http://homeassistant.local:8123", normaliseAddress("homeassistant.local"))
         assertEquals("http://homeassistant:8123", normaliseAddress("homeassistant"))
         assertEquals("http://10.0.0.5:8123", normaliseAddress("10.0.0.5:8123"))
+        // With a port and no scheme: plain HTTP only on your own network, HTTPS for an address on the internet.
+        assertEquals("http://homeassistant.local:8123", normaliseAddress("homeassistant.local:8123"))
+        assertEquals("http://ha.lan:8123", normaliseAddress("ha.lan:8123"))
+        assertEquals("https://ha.example.com:8123", normaliseAddress("ha.example.com:8123"))
+        assertEquals("https://203.0.113.7:8123", normaliseAddress("203.0.113.7:8123"))
         assertEquals("https://ha.example.com", normaliseAddress("ha.example.com"))
         assertEquals("https://abc.ui.nabu.casa", normaliseAddress("abc.ui.nabu.casa"))
         assertEquals("https://ha.example.com:8443", normaliseAddress("https://ha.example.com:8443/"))

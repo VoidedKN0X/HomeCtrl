@@ -86,6 +86,7 @@ fun ServerScreen(id: String) {
     var name by remember(id) { mutableStateOf(s.name) }
     var local by remember(id) { mutableStateOf(s.internalUrl) }
     var remote by remember(id) { mutableStateOf(s.externalUrl) }
+    var refused by remember { mutableStateOf(false) }
     var editEvents by remember { mutableStateOf(false) }
     var editDevice by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<String?>(null) }
@@ -159,11 +160,20 @@ fun ServerScreen(id: String) {
                     CtrlTextField(name, { name = it.take(60) }, label = { Text(stringResource(R.string.name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     CtrlTextField(local, { local = it }, label = { Text(stringResource(R.string.local_address)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
                     CtrlTextField(remote, { remote = it }, label = { Text(stringResource(R.string.remote_address)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
+                    if (refused) Text(stringResource(R.string.plain_http_public), style = MaterialTheme.typography.bodySmall, color = CtrlColors.Error)
+                    // Saved before plain HTTP was limited to your own network: it keeps working, but says what it costs.
+                    else if (listOf(s.internalUrl, s.externalUrl).any { com.vknxworks.homectrl.data.ha.PrivateHosts.isPublicPlainHttp(it) }) {
+                        Text(stringResource(R.string.plain_http_warning), style = MaterialTheme.typography.bodySmall, color = CtrlColors.Error)
+                    }
                     CtrlButton(stringResource(R.string.save), onClick = {
+                        refused = false
                         val ln = normaliseAddress(local)
                         val rn = normaliseAddress(remote)
                         if ((local.isNotBlank() && ln == null) || (remote.isNotBlank() && rn == null) || (ln == null && rn == null)) {
                             toast(context, Tr.t(R.string.not_an_address))
+                        } else if (listOf(ln to s.internalUrl, rn to s.externalUrl).any { (now, before) -> now != null && now != before && com.vknxworks.homectrl.data.ha.PrivateHosts.isPublicPlainHttp(now) }) {
+                            // A new plain-HTTP address must be on your own network.
+                            refused = true
                         } else {
                             c.appScope.launch {
                                 c.servers.update(id) { it.copy(name = name.trim(), internalUrl = ln.orEmpty(), externalUrl = rn.orEmpty()) }

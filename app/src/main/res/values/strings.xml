@@ -664,4 +664,6 @@
     <string name="bambu_inventory_empty">No spools in the inventory.</string>
     <string name="time_left">%1$s left</string>
     <string name="err_net_blocked">Android blocked HomeCtrl\'s network while it was in the background. Keep HomeCtrl open, or allow background data for HomeCtrl in the phone\'s settings (Apps › HomeCtrl › Mobile data and Wi-Fi), and try again.</string>
+    <string name="plain_http_public">Plain http:// only works for addresses on your own network (like 192.168…, homeassistant.local or a Tailscale address). Use https:// for an address on the internet.</string>
+    <string name="plain_http_warning">This server is reached with plain HTTP over the internet: your sign-in and everything you do can be read on the way. Change the address to https://.</string>
 </resources>

@@ -152,6 +152,10 @@ class Conn(val serverId: String, private val sessions: (String) -> Session?, pri
     }
 
     fun stop() {
+        // The keep-alive and any reconnecting of this connection end here too: without it, a closed connection found no
+        // answer to its ping a minute later and opened itself again, unseen, for every time HomeCtrl left the screen.
+        generation.incrementAndGet()
+        if (connected) status.value = Status.Connecting
         job?.cancel()
         job = null
         socket?.close(1000, null)
@@ -196,6 +200,8 @@ class Conn(val serverId: String, private val sessions: (String) -> Session?, pri
             failPending()
             subs.clear()
             entitySub = null
+            // After an error on our side the socket may still be open.
+            socket?.cancel()
             socket = null
             session?.resetBase()
             status.value = when (err) {

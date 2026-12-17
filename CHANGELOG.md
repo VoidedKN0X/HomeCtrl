@@ -4,6 +4,20 @@ What changed in each HomeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.1.5 (2026-12-17)
+
+### Fixed
+- **HomeCtrl no longer keeps hidden connections to your server in the background.** Every time you left the app, its closed connection opened itself again a good minute later and stayed, one more for each visit: a needless drain on the battery and your server. Now nothing stays open unless you turned on notifications.
+- A switch's explanation is never cut short; tiles next to each other are the same height; a long German word breaks with a hyphen; single-line texts end in an ellipsis or shrink instead of being cut off.
+
+### Security
+- **Plain `http://` only works for addresses on your own network** (192.168…, homeassistant.local, a Tailscale address). A new address on the internet needs `https://`. A server you already use that way keeps working, with a warning on its settings page.
+- An address typed without http:// or https:// but with a port uses HTTPS when it's on the internet, and plain HTTP on your own network as before.
+- The sign-in screen never shows in screenshots or screen recordings.
+- The keyboard is asked not to learn from what you type in HomeCtrl. Words it already knows are still suggested.
+- The README advises signing in with a Home Assistant user that isn't an administrator.
+- Releases are signed with APK Signature Scheme v3 as well as v2, with the same key: updates install as before.
+
 ## v0.1.4 (2026-12-16)
 
 ### Fixed
