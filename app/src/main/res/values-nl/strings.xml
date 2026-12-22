@@ -220,6 +220,7 @@
     <string name="saved_to_downloads">Opgeslagen in Downloads: %1$s</string>
     <string name="download_failed">Het downloaden is mislukt</string>
     <string name="cant_reach_title">Home Assistant is niet bereikbaar</string>
+    <string name="open_in_browser">In browser openen</string>
     <string name="servers_and_settings">Servers en instellingen</string>
     <string name="app_settings_short">HomeCtrl</string>
     <string name="ha_settings_short">Instellingen</string>

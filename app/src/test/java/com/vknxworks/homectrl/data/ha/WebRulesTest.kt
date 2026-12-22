@@ -129,4 +129,50 @@ class WebRulesTest {
         assertTrue(WebRules.isDark(0xFF03A9F4.toInt()))
         assertFalse(WebRules.isDark(0xFFFAFAFA.toInt()))
     }
+
+    @Test
+    fun aRequestMadeAheadOfTimeNeverFailsThePage() {
+        // What Cloudflare's "Speed Brain" makes the web view do: touching a link to /energy fetches it ahead of time,
+        // and Cloudflare answers 503 to that. The page on screen (the overview) is untouched.
+        assertTrue(WebRules.speculative(mapOf("Sec-Purpose" to "prefetch")))
+        assertTrue(WebRules.speculative(mapOf("sec-purpose" to "prefetch;prerender")))
+        assertTrue(WebRules.speculative(mapOf("Purpose" to "prefetch")))
+        assertFalse(WebRules.speculative(mapOf("Accept" to "text/html", "User-Agent" to "x prefetch")))
+        assertFalse(WebRules.speculative(null))
+        val ahead = WebRules.HttpFailure("https://ha.example.com/energy", 503, 1_000)
+        assertFalse(WebRules.pageFailed(ahead, "https://ha.example.com/lovelace/0", 1_050, ready = true))
+        assertFalse(WebRules.pageFailed(ahead, "https://ha.example.com/?external_auth=1", 1_050, ready = false))
+        // Moving to that page inside Home Assistant a minute later isn't a load of it either.
+        assertFalse(WebRules.pageFailed(ahead, "https://ha.example.com/energy", 61_000, ready = true))
+        assertFalse(WebRules.pageFailed(null, "https://ha.example.com/energy", 1_000, ready = true))
+    }
+
+    @Test
+    fun anErrorAnswerForThePageItselfShowsHomeCtrlsPage() {
+        val start = "https://ha.example.com/?external_auth=1"
+        assertTrue(WebRules.pageFailed(WebRules.HttpFailure(start, 503, 1_000), start, 1_200, ready = false))
+        assertTrue(WebRules.pageFailed(WebRules.HttpFailure(start, 502, 1_000), start, 1_200, ready = true))
+        assertTrue(WebRules.pageFailed(WebRules.HttpFailure(start, 502, 1_000), "$start#x", 1_200, ready = true))
+        assertTrue(WebRules.pageFailed(WebRules.HttpFailure(start, WebRules.NO_ANSWER, 1_000), start, 1_200, ready = true))
+        assertFalse(WebRules.pageFailed(WebRules.HttpFailure("https://ha.example.com/energy", WebRules.NO_ANSWER, 1_000), start, 1_200, ready = true))
+        // "Not allowed" or "not found" for the start page (a proxy that wants its own sign-in, a wrong path).
+        assertTrue(WebRules.pageFailed(WebRules.HttpFailure(start, 403, 1_000), start, 1_200, ready = false))
+        assertTrue(WebRules.pageFailed(WebRules.HttpFailure(start, 404, 1_000), start, 1_200, ready = false))
+        // A missing file behind a link inside Home Assistant shows Home Assistant's own answer.
+        assertFalse(WebRules.pageFailed(WebRules.HttpFailure("https://ha.example.com/local/x.pdf", 404, 1_000), "https://ha.example.com/local/x.pdf", 1_200, ready = true))
+        assertTrue(WebRules.sameDocument("https://ha.example.com/a#1", "https://ha.example.com/a#2"))
+        assertFalse(WebRules.sameDocument("https://ha.example.com/a?x=1", "https://ha.example.com/a"))
+        assertFalse(WebRules.sameDocument(null, null))
+    }
+
+    @Test
+    fun onlyTheServersOwnAddressesFillThePage() {
+        for (to in listOf("/energy", "/lovelace/1", "/config/devices/dashboard", "/history?entity_id=light.kitchen", "/profile/general", "/todo", "/lovelace/0?more-info-entity-id=light.kitchen")) {
+            assertEquals(to, WebRules.Main.SERVER, WebRules.main("https://ha.example.com$to", o))
+        }
+        assertEquals(WebRules.Main.SERVER, WebRules.main("http://homeassistant.local:8123/energy", o))
+        assertEquals(WebRules.Main.BROWSER, WebRules.main("http://ha.example.com:8123/energy", o))
+        assertTrue(WebRules.resource("https://ha.example.com/frontend_latest/1234.abc.js", o))
+        assertTrue(WebRules.resource("wss://ha.example.com/api/websocket", o))
+    }
 }

@@ -4,6 +4,16 @@ What changed in each HomeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.2.2 (2026-12-22)
+
+### Fixed
+- **"Can't reach Home Assistant … error (503)" when opening another page.** With a server behind Cloudflare (a Cloudflare Tunnel, for example), touching Energy, Settings or any other entry in Home Assistant's menu replaced the whole screen with HomeCtrl's error page, while the overview itself worked. Cloudflare asks the phone to fetch a page ahead of time as soon as you touch a link to it ("Speed Brain", on by default) and then answers exactly that request with error 503. HomeCtrl took that answer for the page on screen having failed. It now only shows its error page when the page you are looking at really couldn't be loaded, never for something fetched in the background, and it no longer sends those ahead-of-time requests at all.
+- **"Network error" while adding a server** that is reached through some proxies, although the address was right: the server's first answer was read in a way Android refuses when it arrives in pieces.
+
+### Changed
+- HomeCtrl's error page now shows **which address** was used (the local or the remote one) and the server's error number, and has an **Open in browser** button next to Try again, so you can see what the server itself says there.
+- A server that answers with an error at start (502, 503, 504 from a proxy or tunnel whose Home Assistant is down) is reported as that error instead of "it isn't Home Assistant".
+
 ## v0.2.1 (2026-12-22)
 
 ### New

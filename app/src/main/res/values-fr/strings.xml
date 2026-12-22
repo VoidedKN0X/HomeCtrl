@@ -224,6 +224,7 @@
     <string name="saved_to_downloads">Enregistré dans Téléchargements : %1$s</string>
     <string name="download_failed">Le téléchargement a échoué</string>
     <string name="cant_reach_title">Home Assistant est injoignable</string>
+    <string name="open_in_browser">Ouvrir dans le navigateur</string>
     <string name="servers_and_settings">Serveurs et paramètres</string>
     <string name="app_settings_short">HomeCtrl</string>
     <string name="ha_settings_short">Paramètres</string>

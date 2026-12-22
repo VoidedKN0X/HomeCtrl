@@ -266,10 +266,12 @@ private fun FailedPage(f: ShellState.Failed, server: Server) {
             Icon(if (f.signedOut) Icons.Outlined.Login else Icons.Outlined.CloudOff, null, Modifier.size(56.dp), tint = CtrlColors.Muted)
             Text(stringResource(if (f.signedOut) R.string.signed_out else R.string.cant_reach_title), style = MaterialTheme.typography.headlineSmall, color = CtrlColors.Text, textAlign = TextAlign.Center)
             Text(f.text, style = MaterialTheme.typography.bodyLarge, color = CtrlColors.Muted, textAlign = TextAlign.Center)
-            Text(server.title(), style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted, textAlign = TextAlign.Center)
+            // Which address was asked: the server's name alone doesn't say whether it was the local or the remote one.
+            Text(f.address?.takeIf { !f.signedOut } ?: server.title(), style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted, textAlign = TextAlign.Center)
             Spacer(Modifier.size(6.dp))
             if (f.signedOut) CtrlButton(stringResource(R.string.sign_in_again), onClick = { nav.navigate(SignInRoute(server.id)) }, modifier = Modifier.fillMaxWidth())
             else CtrlButton(stringResource(R.string.try_again), onClick = { c.web.reload() }, modifier = Modifier.fillMaxWidth())
+            if (!f.signedOut && f.address != null) CtrlSecondaryButton(onClick = { c.web.openInBrowser(f.address) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.open_in_browser)) }
             CtrlSecondaryButton(onClick = { nav.navigate(YouRoute) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.servers_and_settings)) }
         }
     }

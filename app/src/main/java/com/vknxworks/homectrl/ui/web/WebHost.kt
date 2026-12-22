@@ -70,8 +70,8 @@ sealed class ShellState {
     data object Loading : ShellState()
     /** The page is drawn and connected. */
     data object Ready : ShellState()
-    /** Nothing to show: why, and whether signing in again is what helps. */
-    data class Failed(val text: String, val signedOut: Boolean = false) : ShellState()
+    /** Nothing to show: why, whether signing in again is what helps, and the address that was asked. */
+    data class Failed(val text: String, val signedOut: Boolean = false, val address: String? = null) : ShellState()
 }
 
 /** The colours Home Assistant's page uses right now: the bar at the top, the page behind the cards, and its accent. */
@@ -135,6 +135,11 @@ class WebHost(private val c: AppContainer) {
     private var fullscreenCallback: WebChromeClient.CustomViewCallback? = null
     private var commandId = 1000L
     private var timed = false
+    /** A load of the whole page is under way (between its start and its end). */
+    private var pageLoading = false
+    /** The last error answer to a request for a whole page; it only counts when that page is the one shown. */
+    private var failure: WebRules.HttpFailure? = null
+    private var failureText = ""
     private val prefs by lazy { c.context.getSharedPreferences("shell", Context.MODE_PRIVATE) }
 
     /** A details dialog HomeCtrl opened by script (a notification's entity): Back closes it. */
@@ -173,6 +178,7 @@ class WebHost(private val c: AppContainer) {
         origins = WebRules.origins(s)
         pinsUsed = s.pins
         connected.value = false
+        failure = null
         state.value = ShellState.Loading
         if (!s.signedIn) {
             state.value = ShellState.Failed(Tr.t(R.string.err_signed_out), signedOut = true)
@@ -205,7 +211,7 @@ class WebHost(private val c: AppContainer) {
                     w.stopLoading()
                     w.loadUrl("about:blank")
                 }
-                state.value = ShellState.Failed(errorText(e))
+                state.value = ShellState.Failed(errorText(e), address = s.urls().joinToString("\n"))
                 return@launch
             }
             if (web !== w) return@launch
@@ -306,6 +312,8 @@ class WebHost(private val c: AppContainer) {
         web = null
         wrapper = null
         profile = null
+        pageLoading = false
+        failure = null
         canGoBack.value = false
         scriptDialog.value = false
         frozen = false
@@ -766,6 +774,12 @@ class WebHost(private val c: AppContainer) {
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
             val url = request.url.toString()
+            // Pages asked for ahead of time are never sent: Home Assistant moves between its pages by itself.
+            if (WebRules.speculative(request.requestHeaders)) {
+                dbg { "ahead of time, not sent: $url" }
+                return refused()
+            }
+            if (request.isForMainFrame) dbg { "page request $url ${request.requestHeaders.keys}" }
             if (request.isForMainFrame) return if (WebRules.main(url, origins) == WebRules.Main.SERVER) null else refused()
             return if (WebRules.resource(url, origins)) null else refused()
         }
@@ -782,40 +796,66 @@ class WebHost(private val c: AppContainer) {
             }
             handler.cancel()
             if (u != null && WebRules.origin(u.toString()) in origins && WebRules.origin(view.url ?: base.orEmpty()) == WebRules.origin(u.toString())) {
-                state.value = ShellState.Failed(Tr.t(if (pin != null) R.string.err_pin_mismatch else R.string.err_untrusted))
+                state.value = ShellState.Failed(Tr.t(if (pin != null) R.string.err_pin_mismatch else R.string.err_untrusted), address = base)
             }
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
             if (!request.isForMainFrame) return
             if (error.errorCode == ERROR_UNKNOWN && state.value is ShellState.Ready) return
-            retryOtherAddress(Tr.t(when (error.errorCode) {
+            val ahead = WebRules.speculative(request.requestHeaders)
+            dbg { "error ${error.errorCode} for ${request.url} ahead=$ahead loading=$pageLoading shown=${view.url}" }
+            // (As for an error answer below: only when it is the page itself that got no answer.)
+            if (ahead) return
+            failureText = Tr.t(when (error.errorCode) {
                 ERROR_HOST_LOOKUP -> R.string.err_unknown_host
                 ERROR_CONNECT -> R.string.err_refused
                 ERROR_TIMEOUT -> R.string.err_timeout
                 ERROR_FAILED_SSL_HANDSHAKE -> R.string.err_untrusted
                 else -> R.string.err_network
-            }))
+            })
+            failure = WebRules.HttpFailure(request.url.toString(), WebRules.NO_ANSWER, android.os.SystemClock.elapsedRealtime())
+            if (pageLoading) checkFailure(view.url)
         }
 
         override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: WebResourceResponse) {
-            // A proxy in front of a Home Assistant that is down answers 502/503/504 with its own page.
-            if (request.isForMainFrame && errorResponse.statusCode >= 500) retryOtherAddress(Tr.f(R.string.err_status, errorResponse.statusCode, "").trim())
+            // Only an error answer for the page itself matters here: a proxy in front of a Home Assistant that is
+            // down answers 502/503/504 with its own page. A picture, a script or a frame that fails is the page's
+            // own business, and so is a page the web view asks for ahead of time (Cloudflare tells it to, and then
+            // answers 503 to exactly those requests): that one is never shown, so it must never take the page away.
+            if (!request.isForMainFrame) return
+            val ahead = WebRules.speculative(request.requestHeaders)
+            dbg { "http error ${errorResponse.statusCode} for ${request.url} ahead=$ahead loading=$pageLoading shown=${view.url}" }
+            if (ahead) return
+            failure = WebRules.HttpFailure(request.url.toString(), errorResponse.statusCode, android.os.SystemClock.elapsedRealtime())
+            if (pageLoading) checkFailure(view.url)
         }
 
         override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+            dbg { "page started $url" }
+            pageLoading = true
             canGoBack.value = view.canGoBack()
             scriptDialog.value = false
+            checkFailure(url)
+        }
+
+        override fun onPageCommitVisible(view: WebView, url: String?) {
+            checkFailure(url)
         }
 
         override fun onPageFinished(view: WebView, url: String?) {
+            dbg { "page finished $url" }
             canGoBack.value = view.canGoBack()
+            // (Home Assistant's own router moving to another page can end up here too: nothing was loaded then.)
+            val failed = pageLoading && checkFailure(url)
+            pageLoading = false
             // Home Assistant says when its first screen is drawn; a page that never does is shown after a while,
             // so its own message can be read.
-            if (state.value is ShellState.Loading && WebRules.origin(url.orEmpty()) in origins) scheduleReady(12_000)
+            if (!failed && state.value is ShellState.Loading && WebRules.origin(url.orEmpty()) in origins) scheduleReady(12_000)
         }
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+            dbg { "history $url" }
             canGoBack.value = view.canGoBack()
         }
 
@@ -829,6 +869,29 @@ class WebHost(private val c: AppContainer) {
             }
             return true
         }
+    }
+
+    /**
+     * The page on screen (or on its way) is the one the server answered with an error: HomeCtrl's own page takes its
+     * place, after the server's other address was tried. True when it was.
+     */
+    private fun checkFailure(shown: String?): Boolean {
+        val f = failure ?: return false
+        if (!WebRules.pageFailed(f, shown, android.os.SystemClock.elapsedRealtime(), state.value is ShellState.Ready)) return false
+        failure = null
+        dbg { "the page itself failed: ${f.status} ${f.url}" }
+        retryOtherAddress(if (f.status == WebRules.NO_ANSWER) failureText else Tr.f(R.string.err_status, f.status, "").trim())
+        return true
+    }
+
+    private inline fun dbg(text: () -> String) {
+        if (BuildConfig.DEBUG) android.util.Log.d("HomeCtrlWeb", text())
+    }
+
+    /** Opens the address that failed in the phone's browser, to see what the server says there. */
+    fun openInBrowser(address: String) {
+        val first = address.lineSequence().firstOrNull { it.isNotBlank() } ?: return
+        if (WebRules.origin(first) != null) openOutside(first)
     }
 
     /** The address in use stopped answering: the other one is tried before saying so. */
@@ -848,7 +911,7 @@ class WebHost(private val c: AppContainer) {
                 web?.loadUrl("$now/?external_auth=1")
             } else {
                 web?.loadUrl("about:blank")
-                state.value = ShellState.Failed(text)
+                state.value = ShellState.Failed(text, address = base ?: now)
             }
         }
     }

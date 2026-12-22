@@ -99,6 +99,44 @@ object WebRules {
     private fun enc(s: String) = java.net.URLEncoder.encode(s, "UTF-8")
     private fun dec(s: String) = runCatching { java.net.URLDecoder.decode(s, "UTF-8") }.getOrDefault("")
 
+    // ------------------------------------------------------------ error answers from the server
+
+    /**
+     * A request the web view makes ahead of time, for a page you might open next (a "speculation rule" or a
+     * prefetch link the server or a service in front of it, such as Cloudflare's Speed Brain, put into the page).
+     * It is never the page on screen, whatever answer it gets.
+     */
+    fun speculative(headers: Map<String, String>?): Boolean = headers.orEmpty().any { (k, v) ->
+        val name = k.lowercase()
+        val value = v.lowercase()
+        (name == "sec-purpose" || name == "purpose" || name == "x-purpose" || name == "x-moz") && ("prefetch" in value || "prerender" in value || "preview" in value)
+    }
+
+    /** In place of a status: the request got no answer at all (no connection, a timeout). */
+    const val NO_ANSWER = 0
+
+    /** An error answer (HTTP [status], or [NO_ANSWER]) to a request for a whole page at [url], seen at [at] (milliseconds). */
+    data class HttpFailure(val url: String, val status: Int, val at: Long)
+
+    /** How long an error answer may wait for its page to show up before it is taken for a request made ahead of time. */
+    const val FAILURE_WAIT_MS = 20_000L
+
+    /** The same page: the part after "#" never reaches the server. */
+    fun sameDocument(a: String?, b: String?): Boolean = a != null && b != null && a.substringBefore('#') == b.substringBefore('#')
+
+    /**
+     * Whether the page the web view shows or is loading ([shown]) is the one the server answered with an error
+     * ([failure]), so HomeCtrl's own page takes its place. An error answer to anything else never does: a picture,
+     * a script, a frame, or a page the web view asked for ahead of time and never showed.
+     * No answer at all and a server error (5xx) always count; "not allowed" and "not found" (4xx) only while HomeCtrl is still starting
+     * the page ([ready] false), so a missing file behind a link inside Home Assistant shows Home Assistant's answer.
+     */
+    fun pageFailed(failure: HttpFailure?, shown: String?, now: Long, ready: Boolean): Boolean {
+        if (failure == null || now - failure.at > FAILURE_WAIT_MS || now < failure.at) return false
+        if (!sameDocument(failure.url, shown)) return false
+        return failure.status == NO_ANSWER || failure.status >= 500 || (!ready && failure.status >= 400)
+    }
+
     // ------------------------------------------------------------ messages
 
     const val SET_TOKEN = "externalAuthSetToken"

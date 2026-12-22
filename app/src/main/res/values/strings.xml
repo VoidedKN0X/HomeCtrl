@@ -253,6 +253,7 @@
     <string name="saved_to_downloads">Saved in Downloads: %1$s</string>
     <string name="download_failed">The download failed</string>
     <string name="cant_reach_title">Can\'t reach Home Assistant</string>
+    <string name="open_in_browser">Open in browser</string>
     <string name="servers_and_settings">Servers and settings</string>
     <string name="app_settings_short">HomeCtrl</string>
     <string name="ha_settings_short">Settings</string>

@@ -281,9 +281,16 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
         val probe = httpClient(pin, wait).newBuilder().callTimeout(wait, TimeUnit.SECONDS).build()
         return try {
             // /auth/providers needs no token and only Home Assistant answers it like this.
-            val r = withContext(Dispatchers.IO) { probe.newCall(Request.Builder().url(u.resolve("auth/providers")!!).build()).await() }
-            val text = r.use { String(it.bytesAtMost(64 * 1024)) }
-            if (r.code == 200 && text.contains("\"type\"")) Result.success(Triple(u, httpClient(pin, 30), httpClient(pin, 0))) else Result.failure(ApiError.NotHomeAssistant)
+            // The answer is read there too: its text may still be on its way, and Android refuses to wait for the network on the main thread.
+            val (code, text) = withContext(Dispatchers.IO) {
+                probe.newCall(Request.Builder().url(u.resolve("auth/providers")!!).build()).await().use { it.code to String(it.bytesAtMost(64 * 1024)) }
+            }
+            when {
+                code == 200 && text.contains("\"type\"") -> Result.success(Triple(u, httpClient(pin, 30), httpClient(pin, 0)))
+                // A proxy in front of a Home Assistant that is down (or Home Assistant still starting): its status, plainly.
+                code >= 500 -> Result.failure(ApiError.Status(code, null))
+                else -> Result.failure(ApiError.NotHomeAssistant)
+            }
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             Result.failure(ApiError.from(e))

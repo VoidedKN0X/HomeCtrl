@@ -224,6 +224,7 @@
     <string name="saved_to_downloads">In Downloads gespeichert: %1$s</string>
     <string name="download_failed">Der Download ist fehlgeschlagen</string>
     <string name="cant_reach_title">Home Assistant ist nicht erreichbar</string>
+    <string name="open_in_browser">Im Browser öffnen</string>
     <string name="servers_and_settings">Server und Einstellungen</string>
     <string name="app_settings_short">HomeCtrl</string>
     <string name="ha_settings_short">Einstellungen</string>
