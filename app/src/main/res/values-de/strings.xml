@@ -235,4 +235,12 @@
     <string name="welcome_body">HomeCtrl zeigt dein Home Assistant genau so, wie es ist: jedes Dashboard und jede Karte, Einstellungen, Add-ons und Automationen. Dazu bekommst du eine verschlüsselte Anmeldung, eine App-Sperre und deine Benachrichtigungen.</string>
     <string name="welcome_privacy">HomeCtrl spricht nur mit deinem eigenen Server. Deine Anmeldung wird verschlüsselt gespeichert, mit einem Schlüssel in der sicheren Hardware des Handys.</string>
     <string name="signed_in_browser">Mit deinem Home-Assistant-Konto angemeldet</string>
+    <string name="tile_group">Kachel in den Schnelleinstellungen</string>
+    <string name="tile_entity">Entität</string>
+    <string name="tile_footer">Füge die HomeCtrl-Kachel zu den Schnelleinstellungen von Android hinzu (der Stift im heruntergezogenen Bereich), um genau dieses eine Ding zu schalten, ohne die App zu öffnen. Schlösser und Alarmanlagen lassen sich nicht wählen. Ist das Handy gesperrt, fragt Android zuerst nach dem Entsperren.</string>
+    <string name="tile_choose">Entität wählen</string>
+    <string name="tile_on">An</string>
+    <string name="tile_off">Aus</string>
+    <string name="tile_run">Zum Starten tippen</string>
+    <string name="tile_unavailable">Nicht verfügbar</string>
 </resources>

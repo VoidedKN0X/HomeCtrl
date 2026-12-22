@@ -264,4 +264,12 @@
     <string name="welcome_body">HomeCtrl shows your Home Assistant exactly as it is: every dashboard and card, settings, add-ons and automations. Around it you get an encrypted sign-in, an app lock and your notifications.</string>
     <string name="welcome_privacy">HomeCtrl only talks to your own server. Your sign-in is kept encrypted with a key in the phone\'s secure hardware.</string>
     <string name="signed_in_browser">Signed in with your Home Assistant account</string>
+    <string name="tile_group">Quick Settings tile</string>
+    <string name="tile_entity">Entity</string>
+    <string name="tile_footer">Add the HomeCtrl tile to Android\'s quick settings (the pencil in the pulled-down panel) to switch this one thing without opening the app. Locks and alarm panels can\'t be picked. With the phone locked, Android asks to unlock first.</string>
+    <string name="tile_choose">Choose an entity</string>
+    <string name="tile_on">On</string>
+    <string name="tile_off">Off</string>
+    <string name="tile_run">Tap to run</string>
+    <string name="tile_unavailable">Unavailable</string>
 </resources>

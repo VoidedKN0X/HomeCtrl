@@ -4,6 +4,11 @@ What changed in each HomeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.2.1 (2026-12-22)
+
+### New
+- **Quick Settings tile.** Add the HomeCtrl tile to Android's quick settings and switch one thing of your choice (a light, a switch, a fan, a scene, a script…) without opening the app. Choose it under HomeCtrl's own screens › the cog next to your server › Quick Settings tile. Locks and alarm panels can't be picked, because a tile is one tap without a question; with the phone locked, Android asks to unlock first. The tile only talks to your server while the quick settings are open or right after you tap it, so it costs no battery otherwise.
+
 ## v0.2.0 (2026-12-22)
 
 HomeCtrl is rebuilt. Until now it redrew a part of Home Assistant itself, so whatever it didn't draw was missing: most custom cards, themes, the settings pages, add-ons, energy graphs, dashboard editing. From this version HomeCtrl shows **Home Assistant's own pages**, straight from your server, inside a native app. Everything Home Assistant can do is there, and will be there when Home Assistant gets something new.

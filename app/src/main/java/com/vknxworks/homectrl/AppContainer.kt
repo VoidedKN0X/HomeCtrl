@@ -112,6 +112,7 @@ class AppContainer(val context: Context) {
         background.forgetServer(id)
         hub.forgetSessions()
         web.forget(id)
+        com.vknxworks.homectrl.notify.EntityTileService.Chosen.forget(context, id)
     }
 
     /**

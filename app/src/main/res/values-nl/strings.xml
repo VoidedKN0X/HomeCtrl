@@ -231,4 +231,12 @@
     <string name="welcome_body">HomeCtrl toont je Home Assistant precies zoals het is: elk dashboard en elke kaart, instellingen, add-ons en automatiseringen. Daaromheen krijg je een versleutelde login, een app-vergrendeling en je meldingen.</string>
     <string name="welcome_privacy">HomeCtrl praat alleen met je eigen server. Je login wordt versleuteld bewaard met een sleutel in de beveiligde hardware van de telefoon.</string>
     <string name="signed_in_browser">Ingelogd met je Home Assistant-account</string>
+    <string name="tile_group">Tegel in Snelle instellingen</string>
+    <string name="tile_entity">Entiteit</string>
+    <string name="tile_footer">Voeg de HomeCtrl-tegel toe aan de snelle instellingen van Android (het potlood in het omlaag getrokken paneel) om dit ene ding te schakelen zonder de app te openen. Sloten en alarmpanelen kun je niet kiezen. Als de telefoon vergrendeld is, vraagt Android eerst om te ontgrendelen.</string>
+    <string name="tile_choose">Kies een entiteit</string>
+    <string name="tile_on">Aan</string>
+    <string name="tile_off">Uit</string>
+    <string name="tile_run">Tik om te starten</string>
+    <string name="tile_unavailable">Niet beschikbaar</string>
 </resources>

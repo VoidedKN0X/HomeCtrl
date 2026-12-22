@@ -205,6 +205,7 @@ fun ServerScreen(id: String) {
                 GroupRow(stringResource(R.string.device_name), s.deviceName.ifEmpty { Sensors.defaultDeviceName(context) }, icon = Icons.Outlined.Edit, showChevron = true, onClick = { editDevice = true })
                 if (s.registration.isNotEmpty()) GroupRow(stringResource(R.string.forget_registration), stringResource(R.string.forget_registration_sub), icon = Icons.Outlined.Delete, titleColor = CtrlColors.Error, onClick = { confirm = "registration" })
             }
+            if (s.signedIn) TileGroup(id)
             Group(stringResource(R.string.sign_in_group)) {
                 GroupRow(stringResource(R.string.sign_in_again), icon = Icons.Outlined.Login, showChevron = true, onClick = { nav.navigate(SignInRoute(id)) })
                 if (s.signedIn) GroupRow(stringResource(R.string.sign_out), stringResource(R.string.sign_out_sub), icon = Icons.Outlined.Logout, titleColor = CtrlColors.Error, onClick = { confirm = "signout" })
@@ -251,4 +252,33 @@ fun ServerScreen(id: String) {
     }
     @Suppress("UNUSED_EXPRESSION") scope
     @Suppress("UNUSED_EXPRESSION") Gutter
+}
+
+/** The Quick Settings tile: the one entity it switches, picked from what this server has. */
+@Composable
+private fun TileGroup(id: String) {
+    val context = LocalContext.current
+    val c = context.container
+    var current by remember(id) { mutableStateOf(com.vknxworks.homectrl.notify.EntityTileService.Chosen.entityFor(context, id)) }
+    var choices by remember(id) { mutableStateOf<List<com.vknxworks.homectrl.data.ha.QuickTile.Choice>?>(null) }
+    var open by remember { mutableStateOf(false) }
+    Group(stringResource(R.string.tile_group), footer = stringResource(R.string.tile_footer)) {
+        GroupRow(stringResource(R.string.tile_entity), choices?.firstOrNull { it.id == current }?.name ?: current ?: stringResource(R.string.none), icon = Icons.Outlined.Bolt, showChevron = true, onClick = {
+            open = true
+            c.appScope.launch {
+                val list = runCatching { com.vknxworks.homectrl.data.ha.QuickTile.choices(c.hub.session(id)!!.getJson("api/states")) }
+                withContext(Dispatchers.Main) {
+                    list.onSuccess { choices = it }.onFailure { e -> open = false; toast(context, errorText(e)) }
+                }
+            }
+        })
+    }
+    val list = choices
+    if (open && list != null) {
+        com.vknxworks.homectrl.ui.components.ChoiceSheet(stringResource(R.string.tile_entity), listOf<Pair<String?, String>>(null to stringResource(R.string.none)) + list.map { it.id to it.name }, current, onDismiss = { open = false }) { picked ->
+            open = false
+            current = picked
+            com.vknxworks.homectrl.notify.EntityTileService.Chosen.set(context, id, picked, list.firstOrNull { it.id == picked }?.name.orEmpty())
+        }
+    }
 }
