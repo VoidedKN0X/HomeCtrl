@@ -1,6 +1,6 @@
 package com.vknxworks.homectrl.ui.server
 
-import android.content.Intent
+import androidx.compose.material.icons.outlined.Home
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,7 +44,7 @@ import com.vknxworks.homectrl.data.ha.PrivateHosts
 import com.vknxworks.homectrl.container
 import com.vknxworks.homectrl.data.get
 import com.vknxworks.homectrl.data.ha.ApiError
-import com.vknxworks.homectrl.data.ha.OAuthFlow
+import com.vknxworks.homectrl.data.ha.WebRules
 import com.vknxworks.homectrl.data.ha.Rest
 import com.vknxworks.homectrl.data.ha.Server
 import com.vknxworks.homectrl.data.ha.Session
@@ -64,7 +64,6 @@ import com.vknxworks.homectrl.ui.components.Group
 import com.vknxworks.homectrl.ui.components.ScreenTopBar
 import com.vknxworks.homectrl.ui.components.SectionLabel
 import com.vknxworks.homectrl.ui.errorText
-import com.vknxworks.homectrl.ui.icons.MdiIcon
 import com.vknxworks.homectrl.ui.lock.AppLock
 import com.vknxworks.homectrl.ui.nav.LocalNavigator
 import com.vknxworks.homectrl.ui.nav.SignInRoute
@@ -86,7 +85,7 @@ fun WelcomeScreen() {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = Gutter, vertical = 16.dp)) {
         CtrlWordmark("Home")
         Spacer(Modifier.size(48.dp))
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { MdiIcon("mdi:home-assistant", size = 96.dp, tint = CtrlColors.AccentText) }
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Home, null, Modifier.size(96.dp), tint = CtrlColors.AccentText) }
         Spacer(Modifier.size(24.dp))
         Text(stringResource(R.string.welcome_title), style = MaterialTheme.typography.headlineMedium, color = CtrlColors.Text, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.size(12.dp))
@@ -98,61 +97,23 @@ fun WelcomeScreen() {
     }
 }
 
-/**
- * A browser sign-in in progress. It lives outside the screen: the browser is in front while the person signs in,
- * and Android may recreate HomeCtrl's screen meanwhile. The code that comes back is kept here and exchanged for
- * tokens only once HomeCtrl is in front again (Android 15 and newer block the network of apps that are behind
- * others), once more when that fails for a network reason.
- */
+/** What the sign-in screen says under its fields, and whether it is busy. Outside the screen so a rotation keeps it. */
 object PendingSignIn {
     val busy = kotlinx.coroutines.flow.MutableStateFlow(false)
     val message = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, Boolean>?>(null)
     /** Title of the server just signed in to, for the screen to go home; null when there's none. */
     val done = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
-    private var job: kotlinx.coroutines.Job? = null
-    private var flow: OAuthFlow? = null
 
     fun reset() {
-        if (job?.isActive == true) return
         busy.value = false
         message.value = null
         done.value = null
-    }
-
-    fun cancel() {
-        flow?.cancel()
-        flow = null
-        job?.cancel()
-        job = null
-        busy.value = false
-    }
-
-    fun start(c: com.vknxworks.homectrl.AppContainer, f: OAuthFlow, reached: Server) {
-        cancel()
-        flow = f
-        busy.value = true
-        done.value = null
-        job = c.appScope.launch {
-            try {
-                val code = f.await(Tr.t(R.string.signed_in_done), Tr.t(R.string.go_back), Tr.t(R.string.go_back_button), Tr.t(R.string.signing_in_failed))
-                flow = null
-                message.value = Tr.t(R.string.signing_in) to false
-                val dd = reached.copy(auth = "oauth", clientId = f.clientId)
-                val tokens = com.vknxworks.homectrl.ui.Net.inFront { Rest.exchangeCode(Session(dd, null, null), code, f.clientId) }
-                done.value = completeSignIn(c, dd, tokens).title()
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                message.value = errorText(e) to true
-            } finally {
-                busy.value = false
-            }
-        }
     }
 }
 
 /** Saves a server once signed in and makes it the active one. */
 suspend fun completeSignIn(c: com.vknxworks.homectrl.AppContainer, d: Server, tokens: Tokens): Server {
-    val cfg = com.vknxworks.homectrl.ui.Net.inFront { Rest.config(Session(d, tokens, null)) }
+    val cfg = Rest.config(Session(d, tokens, null))
     var s = d
     if (s.name.isEmpty()) s = s.copy(name = cfg["location_name"].str.orEmpty())
     s = s.copy(haVersion = cfg["version"].str.orEmpty(), secret = "")
@@ -163,6 +124,7 @@ suspend fun completeSignIn(c: com.vknxworks.homectrl.AppContainer, d: Server, to
     }
     c.settings.update { it.copy(activeServer = s.id) }
     c.hub.restartAll()
+    c.web.forget(s.id)
     c.backgroundChanged()
     return s
 }
@@ -183,9 +145,8 @@ fun SignInScreen(existing: String?) {
     remember { PendingSignIn.reset() }
     val busy by PendingSignIn.busy.collectAsState()
     val pendingMessage by PendingSignIn.message.collectAsState()
-    // Leaving the screen (back) stops a sign-in that's waiting for the browser; Android recreating the screen
-    // while the browser is in front doesn't.
-    DisposableEffect(Unit) { onDispose { if (com.vknxworks.homectrl.ui.Net.resumed.value) PendingSignIn.cancel() } }
+    // Home Assistant's sign-in page, once the server is found: (server as reached, address in use).
+    var page by remember { mutableStateOf<Pair<Server, String>?>(null) }
     var trust by remember { mutableStateOf<Pair<Tls.CertInfo, CompletableDeferred<Boolean>>?>(null) }
     val done by PendingSignIn.done.collectAsState()
     LaunchedEffect(done) {
@@ -255,15 +216,29 @@ fun SignInScreen(existing: String?) {
             try {
                 val (session, reached) = reach(d)
                 val base = session.currentBase ?: throw ApiError.NoAddress
-                val f = withContext(Dispatchers.IO) { OAuthFlow.start(base) }
-                PendingSignIn.message.value = Tr.t(R.string.sign_in_in_browser) to false
-                PendingSignIn.start(c, f, reached)
-                AppLock.expectReturn()
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(f.authorizeUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                PendingSignIn.message.value = null
+                page = reached to base.toString().trimEnd('/')
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                PendingSignIn.cancel()
+                PendingSignIn.busy.value = false
                 PendingSignIn.message.value = errorText(e) to true
+            }
+        }
+    }
+
+    /** The sign-in page came back with its code: exchanged for the sign-in, which is saved sealed. */
+    fun withCode(reached: Server, code: String) {
+        page = null
+        PendingSignIn.message.value = Tr.t(R.string.signing_in) to false
+        scope.launch {
+            try {
+                val dd = reached.copy(auth = "oauth", clientId = WebRules.CLIENT_ID)
+                finish(dd, Rest.exchangeCode(Session(dd, null, null), code, WebRules.CLIENT_ID))
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                PendingSignIn.message.value = errorText(e) to true
+            } finally {
+                PendingSignIn.busy.value = false
             }
         }
     }
@@ -289,6 +264,15 @@ fun SignInScreen(existing: String?) {
         }
     }
 
+    page?.let { (reached, base) ->
+        com.vknxworks.homectrl.ui.web.AuthWebScreen(
+            reached, base,
+            onCode = { withCode(reached, it) },
+            onFailed = { why -> page = null; PendingSignIn.busy.value = false; PendingSignIn.message.value = Tr.t(why) to true },
+            onBack = { page = null; PendingSignIn.busy.value = false },
+        )
+        return
+    }
     Column(Modifier.fillMaxSize().imePadding()) {
         ScreenTopBar(stringResource(if (old != null) R.string.sign_in_again else R.string.add_server))
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
@@ -304,7 +288,7 @@ fun SignInScreen(existing: String?) {
             }
             Column(Modifier.padding(horizontal = Gutter, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (!useToken) {
-                    CtrlButton(stringResource(R.string.sign_in_browser), onClick = ::browser, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                    CtrlButton(stringResource(R.string.sign_in), onClick = ::browser, enabled = !busy, modifier = Modifier.fillMaxWidth())
                     CtrlSecondaryButton(onClick = { useToken = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.use_token_instead)) }
                 }
             }
@@ -316,7 +300,7 @@ fun SignInScreen(existing: String?) {
                 }
                 Column(Modifier.padding(horizontal = Gutter, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     CtrlButton(stringResource(R.string.sign_in_token), onClick = ::withToken, enabled = !busy, modifier = Modifier.fillMaxWidth())
-                    CtrlSecondaryButton(onClick = { useToken = false }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.sign_in_browser)) }
+                    CtrlSecondaryButton(onClick = { useToken = false }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.sign_in)) }
                 }
             }
         }

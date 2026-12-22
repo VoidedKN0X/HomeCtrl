@@ -4,6 +4,38 @@ What changed in each HomeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.2.0 (2026-12-22)
+
+HomeCtrl is rebuilt. Until now it redrew a part of Home Assistant itself, so whatever it didn't draw was missing: most custom cards, themes, the settings pages, add-ons, energy graphs, dashboard editing. From this version HomeCtrl shows **Home Assistant's own pages**, straight from your server, inside a native app. Everything Home Assistant can do is there, and will be there when Home Assistant gets something new.
+
+**Your servers, sign-in, app lock, notification settings and other settings are kept.** You don't have to sign in again.
+
+### New
+- **All of Home Assistant:** every dashboard and card (also custom cards from HACS, `card_mod` and themes), cameras with their live streams, Energy with its graphs, the Map, Assist, and all of Settings: devices, automations, add-ons, backups, users. Dashboards can be edited.
+- **It still feels like an app:** no address bar and no login page; a start screen in the colours of your Home Assistant theme instead of a white flash; the status and navigation bars take the page's colours and follow its dark or light theme; Back closes dialogs and goes back through the pages; haptics; no reload when you rotate the phone, unlock HomeCtrl or come back to it.
+- **The text of Home Assistant's pages follows the phone's font size setting** (up to 130 %), like HomeCtrl's own screens.
+- **Sign in inside HomeCtrl**, on Home Assistant's own sign-in page (also with two-factor codes). The trip to the browser and back is gone. A long-lived access token still works.
+- **Downloads** from Home Assistant (backups, logs, snapshots) are saved in the phone's Downloads folder; **uploads** use Android's file picker.
+- HomeCtrl's own screens (servers, notifications, app lock, backup) open from **Settings › Companion app** in Home Assistant, from a long-press on HomeCtrl's icon, and from HomeCtrl's page when the server can't be reached.
+- When your server can't be reached or your sign-in was revoked, HomeCtrl's own page says so, with Try again and Sign in again.
+
+### Changed
+- **Faster away from home:** both addresses of a server are tried at once when HomeCtrl starts. The local one wins when it answers; away from home you no longer wait for it to time out first.
+- **Battery:** when HomeCtrl leaves the screen, Home Assistant's page closes its connection and its timers stop a few seconds later. Nothing runs until you come back, unless you turned notifications or sensors on for a server.
+- The launcher shortcuts are now Notifications, Home Assistant's settings and HomeCtrl's settings. `homectrl://` links keep working and open Home Assistant's pages.
+- Two new permissions, **camera** and **microphone**: only used when a page of your Home Assistant asks (Assist by voice, a camera's two-way audio, a picture to upload), and Android asks you first each time. If you never allow them, nothing else changes.
+
+### Removed
+- HomeCtrl's own "by area" layout and its favourites list, the natively drawn dashboards and custom cards, and the separate Assist, Search, Activity, History, Energy, Media, To-do, Calendar and Map screens: Home Assistant's own pages take their place, complete.
+- Showing the last dashboards without a connection. HomeCtrl now needs your server to show anything but its own pages.
+
+### Security
+- Only your server's two addresses can fill the screen, talk to HomeCtrl or receive an access token. Other websites open in your browser. What your own dashboards embed from elsewhere loads without your sign-in and can't reach HomeCtrl.
+- Home Assistant's pages never store your sign-in: HomeCtrl keeps it sealed as before and hands the page a short-lived access token when it asks.
+- Pages can't read files or other apps' data, mixed content is blocked, the phone's location is always refused, plain `http://` only loads from addresses on your own network, and a self-signed certificate is accepted in the web view only when it is exactly the one you confirmed.
+- Each server's pages keep their cache and settings in a storage area of their own; signing out (also with "Log out" in Home Assistant's profile) deletes it.
+- The web view's reporting to Google (usage statistics, Safe Browsing address checks) is turned off.
+
 ## v0.1.5 (2026-12-17)
 
 ### Fixed

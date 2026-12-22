@@ -37,90 +37,6 @@ object Rest {
 
     fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
 
-    /** The history of [entityId] between [start] and [end] (Unix seconds): (time, state). */
-    suspend fun history(s: Session, entityId: String, start: Long, end: Long): List<Pair<Double, String>> {
-        val v = s.getJson("api/history/period/${enc(iso(start))}?filter_entity_id=${enc(entityId)}&end_time=${enc(iso(end))}&minimal_response&no_attributes")
-        return v[0].list.mapNotNull { e ->
-            val t = (e["last_changed"].str ?: e["last_updated"].str)?.let(::parseTime) ?: return@mapNotNull null
-            val st = e["state"].str ?: return@mapNotNull null
-            t to st
-        }
-    }
-
-    /** Logbook entries between [start] and [end], newest first; only [entityId]'s when given. */
-    suspend fun logbook(s: Session, start: Long, end: Long, entityId: String? = null): List<JsonElement> {
-        var path = "api/logbook/${enc(iso(start))}?end_time=${enc(iso(end))}"
-        if (entityId != null) path += "&entity=${enc(entityId)}"
-        return s.getJson(path).list.reversed()
-    }
-
-    suspend fun cameraImage(s: Session, entityId: String): ByteArray = s.getBytes("api/camera_proxy/$entityId")
-
-    /** A picture on the server (entity_picture, media artwork), by its path. Never sent elsewhere with the token. */
-    suspend fun picture(s: Session, path: String): ByteArray {
-        if (path.startsWith("http://") || path.startsWith("https://")) return publicPicture(path)
-        return s.getBytes(path)
-    }
-
-    /** A picture on another site (a dashboard's image): fetched without the sign-in. */
-    suspend fun publicPicture(url: String): ByteArray {
-        val c = httpClient(null, 20)
-        return kotlinx.coroutines.withContext(Dispatchers.IO) {
-            try {
-                c.newCall(okhttp3.Request.Builder().url(url).build()).await().use {
-                    if (!it.isSuccessful) throw ApiError.Status(it.code, null)
-                    it.bytesAtMost(MAX_IMAGE_BYTES)
-                }
-            } catch (e: ApiError) { throw e } catch (e: Exception) { throw ApiError.from(e) }
-        }
-    }
-
-    /** The camera's MJPEG stream through Home Assistant, as JPEG frames. */
-    fun cameraStream(s: Session, entityId: String): Flow<ByteArray> = flow {
-        val r = s.stream("api/camera_proxy_stream/$entityId")
-        r.use { resp ->
-            val input = resp.body?.byteStream() ?: return@flow
-            val buf = java.io.ByteArrayOutputStream()
-            val chunk = ByteArray(32768)
-            var data = ByteArray(0)
-            while (true) {
-                val n = input.read(chunk)
-                if (n < 0) break
-                data += chunk.copyOf(n)
-                while (true) {
-                    val start = find(data, 0xFF.toByte(), 0xD8.toByte(), 0)
-                    if (start < 0) {
-                        if (data.size > 2) data = data.copyOfRange(data.size - 1, data.size)
-                        break
-                    }
-                    val end = find(data, 0xFF.toByte(), 0xD9.toByte(), start + 2)
-                    if (end < 0) {
-                        if (start > 0) data = data.copyOfRange(start, data.size)
-                        break
-                    }
-                    emit(data.copyOfRange(start, end + 2))
-                    data = data.copyOfRange(end + 2, data.size)
-                }
-                if (data.size > MAX_IMAGE_BYTES) break
-            }
-            buf.close()
-        }
-    }.flowOn(Dispatchers.IO)
-
-    private fun find(b: ByteArray, x: Byte, y: Byte, from: Int): Int {
-        for (i in from until b.size - 1) if (b[i] == x && b[i + 1] == y) return i
-        return -1
-    }
-
-    /** Assist: one sentence to Home Assistant's conversation agent. Returns (answer, conversation id). */
-    suspend fun converse(s: Session, text: String, conversationId: String?, agentId: String?, language: String): Pair<String, String?> {
-        var body: JsonElement = jo("text" to text, "language" to language)
-        if (conversationId != null) body = body.with("conversation_id", conversationId)
-        if (!agentId.isNullOrEmpty()) body = body.with("agent_id", agentId)
-        val v = s.postJson("api/conversation/process", body)
-        return (v["response"]["speech"]["plain"]["speech"].str.orEmpty()) to v["conversation_id"].str
-    }
-
     /** Registers this phone as a mobile app device (notify target and sensors). */
     suspend fun register(s: Session, appId: String, deviceId: String, deviceName: String, manufacturer: String, model: String, osVersion: String): Registration {
         val body = jo(
@@ -180,10 +96,6 @@ object Rest {
 
     /** Checks the token and reads the server's settings (location name, version, units). */
     suspend fun config(s: Session): JsonElement = s.getJson("api/config")
-
-    /** Calendar events between two times (ISO), for one calendar entity. */
-    suspend fun calendarEvents(s: Session, entityId: String, start: Long, end: Long): JsonArray =
-        s.getJson("api/calendars/$entityId?start=${enc(iso(start))}&end=${enc(iso(end))}") as? JsonArray ?: JsonArray(emptyList())
 
     fun randomHex(bytes: Int): String = ByteArray(bytes).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
 }

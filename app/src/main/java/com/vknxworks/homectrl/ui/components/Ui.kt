@@ -76,6 +76,7 @@ import com.vknxworks.homectrl.ui.theme.Gutter
 fun ScreenTopBar(
     title: String,
     showBack: Boolean = true,
+    onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val nav = LocalNavigator.current
@@ -88,7 +89,7 @@ fun ScreenTopBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showBack) {
-            CtrlSquareButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), onClick = nav::back)
+            CtrlSquareButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), onClick = onBack ?: nav::back)
             Spacer(Modifier.width(14.dp))
         }
         Text(

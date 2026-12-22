@@ -4,7 +4,7 @@ import android.content.Context
 import com.vknxworks.homectrl.data.crypto.DataKeyStore
 import com.vknxworks.homectrl.data.crypto.KeystoreWrapper
 import com.vknxworks.homectrl.data.ha.Hub
-import com.vknxworks.homectrl.data.ha.Lovelace
+import com.vknxworks.homectrl.data.ha.Rest
 import com.vknxworks.homectrl.data.ha.Sealer
 import com.vknxworks.homectrl.data.ha.Server
 import com.vknxworks.homectrl.data.ha.ServerStore
@@ -55,12 +55,16 @@ class AppContainer(val context: Context) {
 
     val hub = Hub(servers, appScope) { activeServer()?.id.orEmpty() }
 
-    val lovelace = Lovelace(context.filesDir) { dataKey() }
-
     val background = Background(this)
 
-    /** Pictures fetched for showing (camera snapshots, artwork); removed when the app locks. */
-    val cacheDir: File get() = File(context.cacheDir, "pictures")
+    /** The web view that shows Home Assistant's own pages. */
+    val web = com.vknxworks.homectrl.ui.web.WebHost(this)
+
+    /** What HomeCtrl 0.1 kept of dashboards and pictures: Home Assistant's own pages replace them. Removed once. */
+    private fun dropOldCaches() {
+        runCatching { File(context.filesDir, "dashboards").deleteRecursively() }
+        runCatching { File(context.cacheDir, "pictures").deleteRecursively() }
+    }
 
     fun setActive(id: String) {
         appScope.launch { settings.update { it.copy(activeServer = id) } }
@@ -97,7 +101,6 @@ class AppContainer(val context: Context) {
     suspend fun forgetEverything() {
         for (s in servers.list()) forgetServerData(s.id)
         servers.removeAll()
-        lovelace.forgetAll()
         vault.disable()
         AppLock.markUnlocked()
         background.apply()
@@ -106,26 +109,39 @@ class AppContainer(val context: Context) {
     /** After a server is removed: its connection, dashboards, notifications and pictures go. */
     fun forgetServerData(id: String) {
         hub.forget(id)
-        lovelace.forget(id)
         background.forgetServer(id)
         hub.forgetSessions()
-        cacheDir.deleteRecursively()
+        web.forget(id)
+    }
+
+    /**
+     * Signs out of a server ([remove]: and forgets it): the sign-in is revoked at Home Assistant when it can be
+     * reached, and everything its pages stored on this phone is deleted.
+     */
+    suspend fun signOut(id: String, remove: Boolean) {
+        val tk = runCatching { servers.tokens(id) }.getOrNull()
+        val session = hub.session(id)
+        if (tk != null && session != null && tk.refreshToken.isNotEmpty()) runCatching { session.connect(); Rest.revoke(session, tk.refreshToken) }
+        forgetServerData(id)
+        if (remove) servers.remove(id) else servers.update(id) { it.copy(secret = "", registration = "", notifyTarget = false, reportSensors = false) }
+        backgroundChanged()
     }
 
     fun onLocked() {
         vault.close()
         // With sealed tokens the connections stop (they can't read them).
         if (servers.list().any { LockVault.isSealed(it.secret) }) hub.restartAll()
-        cacheDir.deleteRecursively()
     }
 
     fun onUnlocked() {
         AppLock.markUnlocked()
         hub.restartAll()
+        web.onUnlocked()
         appScope.launch { background.apply() }
     }
 
     init {
+        appScope.launch(Dispatchers.IO) { dropOldCaches() }
         AppLock.onLocked = { onLocked() }
     }
 }

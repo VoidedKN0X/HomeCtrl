@@ -68,11 +68,7 @@ class MainActivity : ComponentActivity() {
         if (uri.scheme != "homectrl") return
         // Once only, also after the activity is recreated.
         intent.action = null
-        if (BuildConfig.DEBUG && uri.host == "debug") {
-            DebugHooks.run(this, uri)
-            return
-        }
-        // The browser sign-in's "Back to HomeCtrl": only brings HomeCtrl to the front, where the sign-in finishes.
+        // A link from HomeCtrl 0.1's browser sign-in page: only brings HomeCtrl to the front.
         if (uri.host == "signed-in") return
         UiState.open.value = listOfNotNull(uri.host, uri.path?.trim('/')?.takeIf { it.isNotEmpty() }).joinToString("/")
     }
@@ -83,6 +79,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null || intent.action != null && intentKey(intent) !in handled) takeLink(intent)
         enableEdgeToEdge()
         val c = container
+        c.web.preload()
         // Hidden from screenshots until the saved settings say otherwise, and no frame drawn before they're in.
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         val firstFrame = FirstFrameGate(this)
@@ -90,9 +87,14 @@ class MainActivity : ComponentActivity() {
             // Follows the phone's dark theme setting. Status and navigation bars take the background colour,
             // with light icons in dark and dark icons in light.
             val dark = isSystemInDarkTheme()
-            DisposableEffect(dark) {
-                val bars = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT) else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-                enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+            // While Home Assistant's page is on screen the bars follow its theme: light icons on a dark header.
+            val page = com.vknxworks.homectrl.ui.web.ShellBars.look.value
+            val covered = lockCovering(c.vault)
+            val darkTop = if (page != null && !covered) page.darkHeader else dark
+            val darkBottom = if (page != null && !covered) page.darkBackground else dark
+            DisposableEffect(darkTop, darkBottom, dark) {
+                fun style(d: Boolean) = if (d) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT) else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = style(darkTop), navigationBarStyle = style(darkBottom))
                 onDispose { }
             }
             // Read before the settings: once this is true, the settings read below are the saved ones.

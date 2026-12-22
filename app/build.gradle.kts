@@ -25,8 +25,8 @@ android {
         minSdk = 35
         targetSdk = 36
         // Bump both to publish a new release (see CHANGELOG.md).
-        versionCode = 6
-        versionName = "0.1.5"
+        versionCode = 7
+        versionName = "0.2.0"
         // 64-bit ARM phones only (arm64-v8a), like every Ctrl app. For a local emulator test only,
         // `-Pctrl.emulatorAbi=x86_64` adds that ABI; CI and releases never set it.
         // The launcher shortcuts (res/xml/shortcuts.xml) name the app's own package.
@@ -137,6 +137,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.okhttp)
+    // The web view: a message bridge limited to the server addresses, a storage profile per server.
+    implementation(libs.androidx.webkit)
 
     testImplementation(libs.junit)
 }

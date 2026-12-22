@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Launcher shortcut icon (Material Design Icons "star", Apache-2.0) on HomeCtrl's cyan. -->
+<!-- Launcher shortcut icon (Material Design Icons "tune", Apache-2.0) on HomeCtrl's cyan. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp"
     android:height="48dp"
@@ -7,6 +7,6 @@
     android:viewportHeight="48">
     <path android:fillColor="#FF22D3EE" android:pathData="M24,0a24,24 0,1 1,0 48a24,24 0,1 1,0 -48z" />
     <group android:translateX="12" android:translateY="12">
-        <path android:fillColor="#FF00363F" android:pathData="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z" />
+        <path android:fillColor="#FF00363F" android:pathData="M3,17V19H9V17H3M3,5V7H13V5H3M13,21V19H21V17H13V15H11V21H13M7,9V11H3V13H7V15H9V9H7M21,13V11H11V13H21M15,9H17V7H21V5H17V3H15V9Z" />
     </group>
 </vector>

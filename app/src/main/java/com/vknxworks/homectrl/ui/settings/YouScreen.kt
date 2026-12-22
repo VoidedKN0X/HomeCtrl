@@ -51,18 +51,17 @@ import com.vknxworks.homectrl.data.ha.Status
 import com.vknxworks.homectrl.data.ha.Tr
 import com.vknxworks.homectrl.data.str
 import com.vknxworks.homectrl.data.get
-import com.vknxworks.homectrl.ui.LocalConn
 import com.vknxworks.homectrl.ui.components.CtrlButton
 import com.vknxworks.homectrl.ui.components.CtrlSquareButton
 import com.vknxworks.homectrl.ui.components.Group
 import com.vknxworks.homectrl.ui.components.GroupRow
 import com.vknxworks.homectrl.ui.components.SectionLabel
 import com.vknxworks.homectrl.ui.components.StatusTag
-import com.vknxworks.homectrl.ui.icons.MdiIcon
 import com.vknxworks.homectrl.ui.lock.AppLock
-import com.vknxworks.homectrl.ui.nav.FavouritesRoute
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.outlined.Refresh
 import com.vknxworks.homectrl.ui.nav.LocalNavigator
-import com.vknxworks.homectrl.ui.nav.NotificationsRoute
 import com.vknxworks.homectrl.ui.nav.ServerRoute
 import com.vknxworks.homectrl.ui.nav.SettingsRoute
 import com.vknxworks.homectrl.ui.nav.SignInRoute
@@ -85,12 +84,12 @@ fun YouScreen() {
     val context = LocalContext.current
     val c = context.container
     val nav = LocalNavigator.current
-    val conn = LocalConn.current
     val servers by c.servers.servers.collectAsState()
     val settings by c.settings.settings.collectAsState()
     val active = servers.firstOrNull { it.id == settings.activeServer } ?: servers.firstOrNull()
-    val status = conn?.status?.collectAsState()?.value
-    val user = conn?.meta?.collectAsState()?.value?.user
+    val shell by c.web.state.collectAsState()
+    val connected by c.web.connected.collectAsState()
+    val onLocal by c.web.onLocal.collectAsState()
 
     fun open(url: String) {
         try {
@@ -111,17 +110,17 @@ fun YouScreen() {
                 Box(
                     Modifier.size(68.dp).clip(RoundedCornerShape(22.dp)).background(CtrlColors.Accent),
                     contentAlignment = Alignment.Center,
-                ) { MdiIcon("mdi:home-assistant", size = 34.dp, tint = CtrlColors.OnAccent) }
+                ) { androidx.compose.material3.Icon(Icons.Outlined.Home, null, Modifier.size(34.dp), tint = CtrlColors.OnAccent) }
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(user["name"].str?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.you_title), style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(active?.userName?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.you_title), style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(active?.title() ?: stringResource(R.string.home_assistant), style = CtrlType.Data, color = CtrlColors.Muted)
                     if (active != null) {
-                        val (txt, on) = when (status) {
-                            Status.Connected -> stringResource(if (conn.session?.onLocal == true) R.string.connected_home else R.string.connected_remotely) to true
-                            is Status.Offline -> stringResource(R.string.offline) to false
-                            Status.SignedOut -> stringResource(R.string.signed_out) to false
-                            Status.Locked -> stringResource(R.string.locked) to false
+                        val f = shell as? com.vknxworks.homectrl.ui.web.ShellState.Failed
+                        val (txt, on) = when {
+                            !active.signedIn || f?.signedOut == true -> stringResource(R.string.signed_out) to false
+                            f != null -> stringResource(R.string.offline) to false
+                            connected -> stringResource(if (onLocal) R.string.connected_home else R.string.connected_remotely) to true
                             else -> stringResource(R.string.connecting) to false
                         }
                         StatusTag(txt, on)
@@ -133,11 +132,12 @@ fun YouScreen() {
                 for (s in servers) {
                     GroupRow(
                         s.title(), s.urls().firstOrNull(),
-                        icon = com.vknxworks.homectrl.ui.icons.MdiVector("mdi:home-assistant"),
+                        icon = Icons.Outlined.Home,
                         onClick = {
                             if (s.id != active?.id) {
                                 c.setActive(s.id)
                                 toast(context, Tr.f(R.string.switched_to, s.title()))
+                                nav.home()
                             }
                         },
                         trailing = {
@@ -153,9 +153,9 @@ fun YouScreen() {
             }
 
             Group(stringResource(R.string.label_app)) {
-                if (active != null) {
-                    GroupRow(stringResource(R.string.notifications), stringResource(R.string.has_notifications), icon = Icons.Outlined.Notifications, showChevron = true, onClick = { nav.navigate(NotificationsRoute()) })
-                    GroupRow(stringResource(R.string.favourites), stringResource(R.string.favourites_sub), icon = Icons.Outlined.Star, showChevron = true, onClick = { nav.navigate(FavouritesRoute) })
+                if (active != null && active.signedIn) {
+                    GroupRow(stringResource(R.string.ha_settings), stringResource(R.string.ha_settings_sub), icon = Icons.Outlined.Dns, showChevron = true, onClick = { nav.home(); c.web.open(com.vknxworks.homectrl.data.ha.WebRules.Target.Path("/config")) })
+                    GroupRow(stringResource(R.string.reload_page), stringResource(R.string.reload_page_sub), icon = Icons.Outlined.Refresh, onClick = { c.web.reload(); nav.home() })
                 }
                 GroupRow(stringResource(R.string.settings), stringResource(R.string.settings_subtitle), icon = Icons.Outlined.Tune, showChevron = true, onClick = { nav.navigate(SettingsRoute) })
             }

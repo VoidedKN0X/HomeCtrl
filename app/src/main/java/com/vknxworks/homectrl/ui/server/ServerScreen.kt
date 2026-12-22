@@ -81,8 +81,11 @@ fun ServerScreen(id: String) {
     val scope = rememberCoroutineScope()
     val servers by c.servers.servers.collectAsState()
     val s = servers.firstOrNull { it.id == id } ?: return
-    val conn = c.hub.conn(id)
-    val status by (conn?.status ?: remember { kotlinx.coroutines.flow.MutableStateFlow<Status?>(null) }).collectAsState()
+    val shell by c.web.state.collectAsState()
+    val pageConnected by c.web.connected.collectAsState()
+    val pageLocal by c.web.onLocal.collectAsState()
+    val settings by c.settings.settings.collectAsState()
+    val isActive = (servers.firstOrNull { it.id == settings.activeServer } ?: servers.firstOrNull())?.id == id
     var name by remember(id) { mutableStateOf(s.name) }
     var local by remember(id) { mutableStateOf(s.internalUrl) }
     var remote by remember(id) { mutableStateOf(s.externalUrl) }
@@ -128,12 +131,7 @@ fun ServerScreen(id: String) {
 
     fun signOut(remove: Boolean) {
         c.appScope.launch {
-            val tk = runCatching { c.servers.tokens(id) }.getOrNull()
-            val session = c.hub.session(id)
-            if (tk != null && session != null && tk.refreshToken.isNotEmpty()) runCatching { session.connect(); Rest.revoke(session, tk.refreshToken) }
-            c.forgetServerData(id)
-            if (remove) c.servers.remove(id) else c.servers.update(id) { it.copy(secret = "", registration = "", notifyTarget = false, reportSensors = false) }
-            c.backgroundChanged()
+            c.signOut(id, remove)
             withContext(Dispatchers.Main) {
                 toast(context, Tr.t(if (remove) R.string.server_removed else R.string.signed_out))
                 nav.home()
@@ -145,13 +143,13 @@ fun ServerScreen(id: String) {
         ScreenTopBar(s.title())
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
             Group(stringResource(R.string.connection)) {
-                val text = when (status) {
-                    Status.Connected -> stringResource(if (conn?.session?.onLocal == true) R.string.via_local else R.string.via_remote)
-                    Status.SignedOut -> stringResource(R.string.signed_out)
-                    is Status.Offline -> stringResource(R.string.cant_reach_now)
-                    Status.Locked -> stringResource(R.string.locked)
-                    Status.Connecting -> stringResource(R.string.connecting)
-                    null -> stringResource(R.string.not_connected)
+                val failed = shell as? com.vknxworks.homectrl.ui.web.ShellState.Failed
+                val text = when {
+                    !s.signedIn || (isActive && failed?.signedOut == true) -> stringResource(R.string.signed_out)
+                    !isActive -> stringResource(R.string.not_connected)
+                    failed != null -> stringResource(R.string.cant_reach_now)
+                    pageConnected -> stringResource(if (pageLocal) R.string.via_local else R.string.via_remote)
+                    else -> stringResource(R.string.connecting)
                 }
                 GroupRow(text, listOfNotNull(s.haVersion.takeIf { it.isNotEmpty() }?.let { "Home Assistant $it" }, stringResource(if (s.auth == "token") R.string.signed_in_token else R.string.signed_in_browser)).joinToString(" · "), icon = Icons.Outlined.Wifi)
             }

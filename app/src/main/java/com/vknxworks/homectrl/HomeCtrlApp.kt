@@ -4,10 +4,8 @@ import android.app.Application
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
-import com.vknxworks.homectrl.data.ha.Look
 import com.vknxworks.homectrl.data.ha.Tr
 import com.vknxworks.homectrl.ui.lock.AppLock
-import com.vknxworks.homectrl.ui.icons.Mdi
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -21,8 +19,6 @@ class HomeCtrlApp : Application() {
         Tr.get = { id -> resources.getString(id) }
         Tr.fmt = { id, args -> resources.getString(id, *args) }
         Tr.language = { resources.configuration.locales[0].language }
-        Mdi.load(this)
-        Look.available = Mdi.names()
         container = AppContainer(this)
         com.vknxworks.homectrl.ui.Net.start(this)
         // Android blocked the network while HomeCtrl was behind other apps without its background service:
@@ -34,6 +30,10 @@ class HomeCtrlApp : Application() {
                     container.background.networkAllowed()
                 }
             }
+        }
+        // Another network (home Wi-Fi, mobile data): Home Assistant's page moves to the address that answers there.
+        container.appScope.launch {
+            com.vknxworks.homectrl.ui.Net.network.drop(1).collect { container.web.networkChanged() }
         }
         // Background work (notifications, sensors) starts once the saved settings are read.
         container.appScope.launch {

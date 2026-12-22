@@ -4,6 +4,9 @@
         <item name="android:windowBackground">@color/window_bg</item>
         <item name="android:statusBarColor">@color/window_bg</item>
         <item name="android:navigationBarColor">@color/window_bg</item>
+        <!-- Also what the web view tells Home Assistant's pages ("prefers-color-scheme"), so their automatic
+             theme follows the phone's dark theme setting. -->
+        <item name="android:isLightTheme">@bool/light_bars</item>
         <item name="android:windowLightStatusBar">@bool/light_bars</item>
         <item name="android:windowLightNavigationBar">@bool/light_bars</item>
     </style>

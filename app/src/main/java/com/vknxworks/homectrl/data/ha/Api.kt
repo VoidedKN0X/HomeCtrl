@@ -5,6 +5,7 @@ import com.vknxworks.homectrl.data.long
 import com.vknxworks.homectrl.data.parseJson
 import com.vknxworks.homectrl.data.str
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -41,7 +42,9 @@ import javax.net.ssl.X509TrustManager
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-const val USER_AGENT = "HomeCtrl/0.1.0 (Android)"
+const val USER_AGENT = "HomeCtrl/0.2.0 (Android)"
+/** How long the local address may take before the remote one is used when both answer. */
+const val LOCAL_HEAD_START_MS = 1200L
 const val MAX_JSON_BYTES = 48L * 1024 * 1024
 const val MAX_IMAGE_BYTES = 24L * 1024 * 1024
 
@@ -271,32 +274,67 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
     /** The client for streams (no read timeout). */
     fun streamClient(): OkHttpClient? = base?.third
 
+    /** Asks [raw] whether it is Home Assistant (waiting at most [wait] seconds); the base to use, or why not. */
+    private suspend fun probe(raw: String, wait: Long): Result<Triple<HttpUrl, OkHttpClient, OkHttpClient>> {
+        val u = (raw.trimEnd('/') + "/").toHttpUrlOrNull() ?: return Result.failure(ApiError.NoAddress)
+        val pin = pinFor(u)
+        val probe = httpClient(pin, wait).newBuilder().callTimeout(wait, TimeUnit.SECONDS).build()
+        return try {
+            // /auth/providers needs no token and only Home Assistant answers it like this.
+            val r = withContext(Dispatchers.IO) { probe.newCall(Request.Builder().url(u.resolve("auth/providers")!!).build()).await() }
+            val text = r.use { String(it.bytesAtMost(64 * 1024)) }
+            if (r.code == 200 && text.contains("\"type\"")) Result.success(Triple(u, httpClient(pin, 30), httpClient(pin, 0))) else Result.failure(ApiError.NotHomeAssistant)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            Result.failure(ApiError.from(e))
+        }
+    }
+
     /** Finds the address that answers: the local one first (briefly), then the remote one. */
     suspend fun connect(): HttpUrl = connecting.withLock {
         base?.let { return it.first }
         val urls = server.urls()
         if (urls.isEmpty()) throw ApiError.NoAddress
-        var last: ApiError = ApiError.NoAddress
+        var last: Throwable = ApiError.NoAddress
         for ((i, raw) in urls.withIndex()) {
-            val u = (raw.trimEnd('/') + "/").toHttpUrlOrNull() ?: continue
-            val pin = pinFor(u)
-            val wait = if (i + 1 < urls.size) 4L else 15L
-            val probe = httpClient(pin, wait).newBuilder().callTimeout(wait, TimeUnit.SECONDS).build()
-            try {
-                // /auth/providers needs no token and only Home Assistant answers it like this.
-                val r = withContext(Dispatchers.IO) { probe.newCall(Request.Builder().url(u.resolve("auth/providers")!!).build()).await() }
-                val text = r.use { String(it.bytesAtMost(64 * 1024)) }
-                if (r.code == 200 && text.contains("\"type\"")) {
-                    base = Triple(u, httpClient(pin, 30), httpClient(pin, 0))
-                    return u
-                }
-                last = ApiError.NotHomeAssistant
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                last = ApiError.from(e)
+            val r = probe(raw, if (i + 1 < urls.size) 4L else 15L)
+            r.getOrNull()?.let {
+                base = it
+                return it.first
             }
+            last = r.exceptionOrNull() ?: last
         }
         throw last
+    }
+
+    /**
+     * The same choice, for a screen someone is waiting for: both addresses are asked at once. The local one wins
+     * when it answers within a moment; away from home the remote one is used without first waiting out the local one.
+     */
+    suspend fun connectQuickly(): HttpUrl = connecting.withLock {
+        base?.let { return it.first }
+        val urls = server.urls()
+        if (urls.isEmpty()) throw ApiError.NoAddress
+        if (urls.size == 1) {
+            val r = probe(urls[0], 15)
+            base = r.getOrThrow()
+            return base!!.first
+        }
+        kotlinx.coroutines.coroutineScope {
+            val local = async { probe(urls[0], 6) }
+            val remote = async { probe(urls[1], 15) }
+            val quick = kotlinx.coroutines.withTimeoutOrNull(LOCAL_HEAD_START_MS) { local.await() }
+            val pick = quick?.getOrNull()
+                ?: remote.await().getOrNull()?.also { if (quick == null) local.cancel() }
+                ?: local.await().getOrNull()
+            if (pick == null) {
+                val why = remote.await().exceptionOrNull() ?: ApiError.Network
+                throw why
+            }
+            remote.cancel()
+            base = pick
+            pick.first
+        }
     }
 
     private fun cachedTokens(): Tokens {
@@ -334,6 +372,17 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
         tokens = nt
         store?.let { runCatching { it.setTokens(server.id, nt) } }
         access
+    }
+
+    /**
+     * A valid access token and the seconds it stays valid, for Home Assistant's own pages in the web view
+     * ([force]: a fresh one). A long-lived token is handed over as valid for a day at a time: the page asks again.
+     */
+    suspend fun tokenForPage(force: Boolean): Pair<String, Long> {
+        if (force) tokenRefused()
+        val access = token()
+        val exp = cachedTokens().expiresAt
+        return access to if (exp == 0L) 86_400L else (exp - nowSecs()).coerceAtLeast(60)
     }
 
     /** The access token was refused although it should be valid: force a refresh next time. */

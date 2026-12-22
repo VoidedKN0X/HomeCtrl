@@ -35,11 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.homectrl.R
 import com.vknxworks.homectrl.container
-import com.vknxworks.homectrl.data.ha.Lovelace
 import com.vknxworks.homectrl.data.lock.LockVault
 import com.vknxworks.homectrl.data.settings.AppSettings
 import com.vknxworks.homectrl.data.settings.LockTimeout
-import com.vknxworks.homectrl.ui.LocalConn
 import com.vknxworks.homectrl.ui.components.Group
 import com.vknxworks.homectrl.ui.components.GroupChoice
 import com.vknxworks.homectrl.ui.components.GroupRow
@@ -50,7 +48,6 @@ import com.vknxworks.homectrl.ui.lock.PinRequest
 import com.vknxworks.homectrl.ui.lock.findActivity
 import com.vknxworks.homectrl.ui.nav.LocalNavigator
 import com.vknxworks.homectrl.ui.nav.ServerRoute
-import com.vknxworks.homectrl.ui.openLink
 import com.vknxworks.homectrl.ui.theme.PulseAccent
 import kotlinx.coroutines.launch
 
@@ -66,7 +63,6 @@ fun SettingsScreen() {
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar(stringResource(R.string.settings))
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(top = 4.dp, bottom = 24.dp)) {
-            HomeGroup(settings, ::set)
             ServerGroup()
             Group(stringResource(R.string.pulse_appearance)) {
                 GroupSwitch(stringResource(R.string.pulse_wallpaper), stringResource(R.string.pulse_wallpaper_subtitle), checked = PulseAccent.enabled, onChange = { PulseAccent.set(it) })
@@ -91,33 +87,14 @@ fun SettingsScreen() {
     }
 }
 
-/** What Home shows: your Home Assistant dashboards (and which first), and hidden entities. */
-@Composable
-private fun HomeGroup(settings: AppSettings, set: ((AppSettings) -> AppSettings) -> Unit) {
-    val c = LocalContext.current.container
-    val conn = LocalConn.current
-    Group(stringResource(R.string.st_home)) {
-        GroupSwitch(stringResource(R.string.use_dashboards), stringResource(R.string.use_dashboards_sub), settings.useDashboards, Icons.Outlined.Dashboard) { on -> set { it.copy(useDashboards = on) } }
-        if (settings.useDashboards && conn != null) {
-            val sid = conn.serverId
-            val opts = c.lovelace.dashboards(sid).map { it.key to it.title } + (Lovelace.OWN to stringResource(R.string.all_entities))
-            val cur = settings.startDashboards[sid] ?: c.lovelace.defaultKey(sid)
-            GroupChoice(stringResource(R.string.start_dashboard), opts, cur, Icons.Outlined.Home) { k -> set { it.copy(startDashboards = it.startDashboards + (sid to k)) } }
-        }
-        GroupSwitch(stringResource(R.string.show_hidden), stringResource(R.string.show_hidden_sub), settings.showHidden, Icons.Outlined.Visibility) { on -> set { it.copy(showHidden = on) } }
-    }
-}
-
-/** The server on screen: its own settings, and Home Assistant's settings pages (in the browser). */
+/** The server on screen: its own settings (addresses, notifications, sign-in). */
 @Composable
 private fun ServerGroup() {
     val context = LocalContext.current
     val nav = LocalNavigator.current
-    val conn = LocalConn.current ?: return
-    val s = context.container.servers.get(conn.serverId) ?: return
+    val s = context.container.activeServer() ?: return
     Group(stringResource(R.string.server)) {
         GroupRow(stringResource(R.string.server_settings), s.title(), icon = Icons.Outlined.Dns, showChevron = true, onClick = { nav.navigate(ServerRoute(s.id)) })
-        GroupRow(stringResource(R.string.ha_settings), stringResource(R.string.ha_settings_sub), icon = Icons.Outlined.OpenInNew, onClick = { openLink(context, "/config") })
     }
 }
 

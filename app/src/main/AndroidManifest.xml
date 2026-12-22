@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Your own Home Assistant servers, and nothing else: no analytics, no other servers. -->
+    <!-- Your own Home Assistant servers; what your own dashboards embed from elsewhere loads without your sign-in. No analytics. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Reconnects at once when the phone gets a network back (the background connections). -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -15,6 +15,14 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- After a restart, the background connections come back when they're turned on. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- Only when a page of your Home Assistant asks (a camera's two-way audio, Assist's microphone, a picture to
+         upload): Android asks you first, each one separately. Never used otherwise. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <!-- Fingerprint unlock for the app lock. Without it the fingerprint option never shows. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
@@ -40,6 +48,11 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.HomeCtrl">
+
+        <!-- The web view that shows Home Assistant's pages: no usage statistics to Google, no address checks with
+             Google's Safe Browsing (they would send the addresses you open). -->
+        <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
+        <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
 
         <activity
             android:name=".MainActivity"

@@ -25,6 +25,9 @@ object Net {
     /** A validated default network is there (Wi-Fi or mobile data that reaches the internet or the LAN). */
     val online = MutableStateFlow(true)
 
+    /** The network in use (its handle): changes when the phone moves between Wi-Fi and mobile data, or to another Wi-Fi. */
+    val network = MutableStateFlow(0L)
+
     private var cm: ConnectivityManager? = null
 
     fun start(context: Context) {
@@ -33,6 +36,7 @@ object Net {
         runCatching {
             c.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {
+                    this@Net.network.value = network.networkHandle
                     online.value = true
                 }
 

@@ -5,8 +5,6 @@ import com.vknxworks.homectrl.data.list
 import com.vknxworks.homectrl.data.str
 import com.vknxworks.homectrl.notify.Battery
 import com.vknxworks.homectrl.notify.Sensors
-import com.vknxworks.homectrl.ui.dash.Md
-import com.vknxworks.homectrl.ui.dash.MdBlock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,26 +33,5 @@ class MiscTest {
         val states = Sensors.states(Battery(present = true, percent = 80.0, state = "discharging"), { "dev_$it" }).list
         assertEquals("dev_battery_level", states[0]["unique_id"].str)
         assertTrue(states[1]["attributes"]["options"].list.isNotEmpty())
-    }
-
-    @Test
-    fun markdown() {
-        val b = Md.blocks("# Title\n\n**Hi** *there*\n- a\n- b\n1. one\n> quote\n---\nline one<br>line two <ha-icon icon=\"mdi:x\"></ha-icon>")
-        assertEquals(MdBlock.Heading(1, "Title"), b[0])
-        assertEquals(MdBlock.Para("**Hi** *there*"), b[1])
-        assertEquals(MdBlock.Item("a", null), b[2])
-        assertEquals(MdBlock.Item("one", "1."), b[4])
-        assertEquals(MdBlock.Quote("quote"), b[5])
-        assertEquals(MdBlock.Rule, b[6])
-        assertEquals(MdBlock.Para("line one line two"), b[7])
-    }
-
-    @Test
-    fun oauthPage() {
-        val p = OAuthFlow.page("You're <signed> in", "Go back", "Back")
-        assertTrue(p.startsWith("HTTP/1.1 200 OK"))
-        assertTrue(p.contains("&lt;signed&gt;") && p.contains("homectrl://signed-in"))
-        val body = p.substringAfter("\r\n\r\n")
-        assertTrue(p.contains("Content-Length: ${body.toByteArray().size}"))
     }
 }
