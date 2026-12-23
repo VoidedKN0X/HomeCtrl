@@ -244,4 +244,22 @@
     <string name="tile_off">Désactivé</string>
     <string name="tile_run">Toucher pour lancer</string>
     <string name="tile_unavailable">Indisponible</string>
+    <!-- The favourites widget -->
+    <string name="fav_widget">Favoris</string>
+    <string name="fav_group">Widget de l’écran d’accueil</string>
+    <string name="fav_pick">Favoris</string>
+    <string name="fav_count">%1$d sur %2$d</string>
+    <string name="fav_footer">Ajoutez le widget HomeCtrl à votre écran d’accueil pour les voir et commander lampes, interrupteurs, scènes, etc. d’un appui ; le reste s’ouvre dans HomeCtrl. Jusqu’à %1$d. Il demande leur état à votre serveur quand vous le touchez ou l’actualisez, quand vous quittez HomeCtrl et avec vos rapports de capteurs, jamais à intervalles réguliers ; il affiche donc l’heure. Avec le verrouillage de l’app, il ne montre rien de votre maison.</string>
+    <string name="fav_widget_description">Vos favoris Home Assistant, commandés d’un appui</string>
+    <string name="fav_locked">Verrouillage activé. Touchez pour ouvrir HomeCtrl.</string>
+    <string name="fav_choose">Touchez pour choisir vos favoris</string>
+    <string name="fav_no_answer">Pas de réponse · %1$s</string>
+    <string name="fav_refresh">Actualiser</string>
+    <string name="fav_open">Ouvert</string>
+    <string name="fav_closed">Fermé</string>
+    <string name="fav_is_locked">Verrouillé</string>
+    <string name="fav_unlocked">Déverrouillé</string>
+    <string name="fav_search">Rechercher</string>
+    <string name="fav_home">Maison</string>
+    <string name="fav_away">Absent</string>
 </resources>

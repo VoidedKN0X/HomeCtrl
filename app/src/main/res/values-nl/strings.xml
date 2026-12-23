@@ -240,4 +240,22 @@
     <string name="tile_off">Uit</string>
     <string name="tile_run">Tik om te starten</string>
     <string name="tile_unavailable">Niet beschikbaar</string>
+    <!-- The favourites widget -->
+    <string name="fav_widget">Favorieten</string>
+    <string name="fav_group">Widget op het startscherm</string>
+    <string name="fav_pick">Favorieten</string>
+    <string name="fav_count">%1$d van %2$d</string>
+    <string name="fav_footer">Zet de HomeCtrl-widget op je startscherm om deze te zien en lampen, schakelaars, scènes en dergelijke met een tik te schakelen; al het andere opent in HomeCtrl. Tot %1$d. Hij vraagt de status aan je server als je erop tikt of hem ververst, als je HomeCtrl verlaat en samen met je sensorrapporten, nooit op een timer; daarom staat erbij hoe laat dat was. Met de app-vergrendeling aan toont hij niets van je huis.</string>
+    <string name="fav_widget_description">Je Home Assistant-favorieten, met een tik geschakeld</string>
+    <string name="fav_locked">App-vergrendeling staat aan. Tik om HomeCtrl te openen.</string>
+    <string name="fav_choose">Tik om je favorieten te kiezen</string>
+    <string name="fav_no_answer">Geen antwoord · %1$s</string>
+    <string name="fav_refresh">Verversen</string>
+    <string name="fav_open">Open</string>
+    <string name="fav_closed">Dicht</string>
+    <string name="fav_is_locked">Op slot</string>
+    <string name="fav_unlocked">Van slot</string>
+    <string name="fav_search">Zoeken</string>
+    <string name="fav_home">Thuis</string>
+    <string name="fav_away">Weg</string>
 </resources>

@@ -77,6 +77,7 @@ class AppContainer(val context: Context) {
             vault.setUp(pin)
             runCatching { servers.resealAll() }
         }
+        com.vknxworks.homectrl.notify.FavouritesWidget.changed(context)
     }
 
     /** Turns the app lock off (after the PIN was confirmed): everything goes back to the data key. */
@@ -84,6 +85,7 @@ class AppContainer(val context: Context) {
         runCatching { servers.unsealAll() }
         vault.disable()
         hub.restartAll()
+        com.vknxworks.homectrl.notify.FavouritesWidget.changed(context)
     }
 
     /** A server's background settings changed: reseal its secrets the way they should be now, and apply. */
@@ -104,6 +106,7 @@ class AppContainer(val context: Context) {
         vault.disable()
         AppLock.markUnlocked()
         background.apply()
+        com.vknxworks.homectrl.notify.FavouritesWidget.changed(context)
     }
 
     /** After a server is removed: its connection, dashboards, notifications and pictures go. */
@@ -124,8 +127,9 @@ class AppContainer(val context: Context) {
         val session = hub.session(id)
         if (tk != null && session != null && tk.refreshToken.isNotEmpty()) runCatching { session.connect(); Rest.revoke(session, tk.refreshToken) }
         forgetServerData(id)
-        if (remove) servers.remove(id) else servers.update(id) { it.copy(secret = "", registration = "", notifyTarget = false, reportSensors = false) }
+        if (remove) servers.remove(id) else servers.update(id) { it.copy(secret = "", registration = "", favourites = emptyList(), notifyTarget = false, reportSensors = false) }
         backgroundChanged()
+        com.vknxworks.homectrl.notify.FavouritesWidget.changed(context)
     }
 
     fun onLocked() {

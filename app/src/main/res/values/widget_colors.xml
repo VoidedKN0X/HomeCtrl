@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The favourites widget, light. -->
+    <color name="widget_surface">#FFFFFFFF</color>
+    <color name="widget_outline">#1F000000</color>
+    <color name="widget_cell">#FFEDEFF3</color>
+    <color name="widget_text">#FF111216</color>
+    <color name="widget_muted">#FF565A64</color>
+    <color name="widget_accent">#FF22D3EE</color>
+    <color name="widget_on_text">#FF000000</color>
+    <color name="widget_ripple">#26000000</color>
+</resources>

@@ -4,6 +4,22 @@ What changed in each HomeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.3.0 (2026-12-23)
+
+Checked on a test phone (Galaxy S9, Android 16) with test builds and a test Home Assistant with made-up devices: picking favourites; the widget placed on the home screen, made bigger, in dark and light, with large text and in English, German, French and Dutch; a tap switched a lamp off and a fan on, also after Android had ended HomeCtrl; a tap on a door lock opened its page and sent nothing to the lock; a server that doesn't answer; the app lock, with which the widget shows nothing and asks nothing. With HomeCtrl in the background and the widget on the home screen, the server got no requests in three runs of 30 seconds. The update over 0.2.2 keeps the server, the sign-in and the PIN. Not tried: the widget after a restart of the phone, and along with a battery sensor report.
+
+### New
+- **A favourites widget for your home screen.** Pick up to 12 things in HomeCtrl (the cog next to your server › Home-screen widget) and place the HomeCtrl widget. It shows their state; a tap switches lights, switches, fans, media players and the like, and runs scenes, scripts and buttons. Sensors, thermostats, covers, locks and alarm panels are only shown: a tap opens them in HomeCtrl, so nothing opens or unlocks from your home screen by accident.
+- **No timer behind it.** The widget asks your server when you tap it or tap refresh, when you leave HomeCtrl, after the phone restarts, and along with a battery sensor report while the screen is on if you turned those on. It shows the time it last did, and says so when your server doesn't answer. Without the widget on your home screen none of this runs.
+- With the app lock on, the widget shows nothing of your home, and what it kept is deleted.
+
+### Security
+- HomeCtrl's web view no longer writes diagnostic lines to the phone's log.
+
+### Fixed
+- The sign-in page's timers stop while you are in another app.
+- An entity's details opened from a notification, a link or the widget did not appear when one of HomeCtrl's own pages was open in front of Home Assistant. They do now.
+
 ## v0.2.2 (2026-12-22)
 
 ### Fixed

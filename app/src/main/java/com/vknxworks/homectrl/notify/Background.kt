@@ -362,6 +362,7 @@ class Background(private val c: AppContainer) {
             if (added) runCatching { c.servers.setRegistration(id, reg) }
             try {
                 Rest.webhook(session, reg, "update_sensor_states", Sensors.states(b, unique))
+                FavouritesWidget.withReport(ctx, id)
             } catch (e: ApiError.Status) {
                 if (e.code == 410) {
                     // The device was removed in Home Assistant.

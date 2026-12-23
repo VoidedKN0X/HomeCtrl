@@ -48,6 +48,8 @@ class HomeCtrlApp : Application() {
 
             override fun onStop(owner: LifecycleOwner) {
                 AppLock.onBackground(container.vault.enabled, container.settings.settings.value.lockTimeout.millis)
+                // Back on the home screen: a favourites widget there shows how things are now.
+                container.appScope.launch { com.vknxworks.homectrl.notify.FavouritesWidget.refresh(this@HomeCtrlApp) }
             }
         })
     }

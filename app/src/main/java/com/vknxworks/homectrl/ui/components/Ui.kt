@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -323,6 +324,53 @@ fun <T> ChoiceSheet(
                         modifier = Modifier.weight(1f),
                     )
                     if (isSel) Icon(Icons.Outlined.Check, stringResource(R.string.selected), Modifier.size(20.dp), tint = CtrlColors.AccentText)
+                }
+            }
+        }
+    }
+}
+
+/** Picks up to [max] of [options] (value, name, second line), in the order they're tapped; the whole row is the tick box. */
+@Composable
+fun PickSeveralSheet(
+    title: String,
+    note: String,
+    options: List<Triple<String, String, String>>,
+    picked: List<String>,
+    max: Int,
+    onDismiss: () -> Unit,
+    onChange: (List<String>) -> Unit,
+) {
+    var find by remember { mutableStateOf("") }
+    // What was picked when the sheet opened comes first, so it's easy to take off again.
+    val first = remember { picked.toSet() }
+    val shown = remember(options, find) {
+        val words = find.trim().lowercase().split(' ').filter { it.isNotEmpty() }
+        options.filter { o -> words.all { it in o.second.lowercase() || it in o.third.lowercase() } }.sortedBy { it.first !in first }
+    }
+    CtrlBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            Text(note, style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted)
+            CtrlTextField(find, { find = it }, label = { Text(stringResource(R.string.fav_search)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        }
+        LazyColumn(Modifier.navigationBarsPadding().imePadding(), contentPadding = PaddingValues(bottom = 16.dp)) {
+            items(shown, key = { it.first }) { (value, label, sub) ->
+                val on = value in picked
+                val free = on || picked.size < max
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .toggleable(on, enabled = free, role = Role.Checkbox) { onChange(if (it) picked + value else picked - value) }
+                        .padding(horizontal = 24.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text(label, style = MaterialTheme.typography.bodyLarge, color = if (free) CtrlColors.Text else CtrlColors.Inactive)
+                        Text(sub, style = MaterialTheme.typography.bodySmall, color = if (free) CtrlColors.Muted else CtrlColors.Inactive)
+                    }
+                    androidx.compose.material3.Checkbox(on, null, enabled = free)
                 }
             }
         }

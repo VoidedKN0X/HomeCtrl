@@ -273,4 +273,22 @@
     <string name="tile_off">Off</string>
     <string name="tile_run">Tap to run</string>
     <string name="tile_unavailable">Unavailable</string>
+    <!-- The favourites widget -->
+    <string name="fav_widget">Favourites</string>
+    <string name="fav_group">Home-screen widget</string>
+    <string name="fav_pick">Favourites</string>
+    <string name="fav_count">%1$d of %2$d</string>
+    <string name="fav_footer">Add the HomeCtrl widget to your home screen to see these and switch lights, switches, scenes and the like with a tap; anything else opens in HomeCtrl. Up to %1$d. It asks your server for their state when you tap or refresh it, when you leave HomeCtrl and along with your sensor reports, never on a timer, so it shows the time it last did. With the app lock on it shows nothing of your home.</string>
+    <string name="fav_widget_description">Your Home Assistant favourites, switched with a tap</string>
+    <string name="fav_locked">App lock is on. Tap to open HomeCtrl.</string>
+    <string name="fav_choose">Tap to choose your favourites</string>
+    <string name="fav_no_answer">No answer · %1$s</string>
+    <string name="fav_refresh">Refresh</string>
+    <string name="fav_open">Open</string>
+    <string name="fav_closed">Closed</string>
+    <string name="fav_is_locked">Locked</string>
+    <string name="fav_unlocked">Unlocked</string>
+    <string name="fav_search">Search</string>
+    <string name="fav_home">Home</string>
+    <string name="fav_away">Away</string>
 </resources>

@@ -1,5 +1,7 @@
 package com.vknxworks.homectrl.ui.web
 
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleStartEffect
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.net.http.SslError
@@ -138,10 +140,7 @@ fun AuthWebScreen(server: Server, base: String, onCode: (String) -> Unit, onFail
         }
     }
     DisposableEffect(Unit) {
-        WebHost.timerHolds++
-        web.resumeTimers()
         onDispose {
-            WebHost.timerHolds--
             (web.parent as? ViewGroup)?.removeView(web)
             web.stopLoading()
             web.destroy()
@@ -150,6 +149,17 @@ fun AuthWebScreen(server: Server, base: String, onCode: (String) -> Unit, onFail
                 if (multi) ProfileStore.getInstance().deleteProfile(SIGN_IN_PROFILE)
                 else CookieManager.getInstance().removeSessionCookies(null)
             }
+        }
+    }
+    // The page's timers run only while HomeCtrl is on screen (not while you look up a code in another app).
+    LifecycleStartEffect(Unit) {
+        WebHost.timerHolds++
+        web.resumeTimers()
+        web.onResume()
+        onStopOrDispose {
+            WebHost.timerHolds--
+            web.onPause()
+            if (WebHost.timerHolds == 0 && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) web.pauseTimers()
         }
     }
     androidx.activity.compose.BackHandler { onBack() }

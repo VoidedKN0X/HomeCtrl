@@ -131,6 +131,9 @@ class WebHost(private val c: AppContainer) {
     private var freezeJob: Job? = null
     private var frozen = false
     private var pendingTarget: WebRules.Target? = null
+
+    /** The page is on screen. Behind another screen of HomeCtrl it doesn't open an entity's details. */
+    private var shown = false
     private var lockedAuth = false
     private var fullscreenCallback: WebChromeClient.CustomViewCallback? = null
     private var commandId = 1000L
@@ -487,13 +490,18 @@ class WebHost(private val c: AppContainer) {
                 runCatching { host?.activity?.reportFullyDrawn() }
             }
         }
-        pendingTarget?.let { t ->
+        openPending()
+    }
+
+    /** What waited for the page: the page's own start-up navigation, or its return to the screen, settles first. */
+    private fun openPending() {
+        if (pendingTarget == null) return
+        c.appScope.launch(Dispatchers.Main) {
+            delay(400)
+            if (!shown || state.value !is ShellState.Ready) return@launch
+            val t = pendingTarget ?: return@launch
             pendingTarget = null
-            // The page's own start-up navigation settles first.
-            c.appScope.launch(Dispatchers.Main) {
-                delay(400)
-                go(t)
-            }
+            go(t)
         }
     }
 
@@ -578,9 +586,9 @@ class WebHost(private val c: AppContainer) {
 
     // ------------------------------------------------------------ links, notifications, shortcuts
 
-    /** Opens what a link, a shortcut or a notification points at, now or as soon as the page is ready. */
+    /** Opens what a link, a shortcut or a notification points at, now or as soon as the page is ready and on screen. */
     fun open(t: WebRules.Target) = main {
-        if (state.value is ShellState.Ready) go(t) else pendingTarget = t
+        if (shown && state.value is ShellState.Ready) go(t) else pendingTarget = t
     }
 
     private fun go(t: WebRules.Target) {
@@ -620,8 +628,10 @@ class WebHost(private val c: AppContainer) {
      */
     fun setVisible(visible: Boolean, away: Boolean) {
         val w = web
+        shown = visible
         if (visible) {
             resumeNow()
+            openPending()
             return
         }
         freezeJob?.cancel()

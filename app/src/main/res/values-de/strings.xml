@@ -244,4 +244,22 @@
     <string name="tile_off">Aus</string>
     <string name="tile_run">Zum Starten tippen</string>
     <string name="tile_unavailable">Nicht verfügbar</string>
+    <!-- The favourites widget -->
+    <string name="fav_widget">Favoriten</string>
+    <string name="fav_group">Widget auf dem Startbildschirm</string>
+    <string name="fav_pick">Favoriten</string>
+    <string name="fav_count">%1$d von %2$d</string>
+    <string name="fav_footer">Füge das HomeCtrl-Widget zum Startbildschirm hinzu, um diese zu sehen und Lampen, Schalter, Szenen und Ähnliches mit einem Tipp zu schalten; alles andere öffnet sich in HomeCtrl. Bis zu %1$d. Es fragt deinen Server nach dem Zustand, wenn du es antippst oder aktualisierst, wenn du HomeCtrl verlässt und zusammen mit deinen Sensorberichten, nie nach Zeitplan; deshalb steht die Uhrzeit dabei. Mit App-Sperre zeigt es nichts von deinem Zuhause.</string>
+    <string name="fav_widget_description">Deine Home-Assistant-Favoriten, mit einem Tipp geschaltet</string>
+    <string name="fav_locked">App-Sperre ist an. Tippe, um HomeCtrl zu öffnen.</string>
+    <string name="fav_choose">Tippe, um deine Favoriten zu wählen</string>
+    <string name="fav_no_answer">Keine Antwort · %1$s</string>
+    <string name="fav_refresh">Aktualisieren</string>
+    <string name="fav_open">Offen</string>
+    <string name="fav_closed">Geschlossen</string>
+    <string name="fav_is_locked">Verriegelt</string>
+    <string name="fav_unlocked">Entriegelt</string>
+    <string name="fav_search">Suchen</string>
+    <string name="fav_home">Zuhause</string>
+    <string name="fav_away">Abwesend</string>
 </resources>

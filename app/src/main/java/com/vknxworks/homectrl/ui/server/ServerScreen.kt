@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Send
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.Bolt
@@ -205,6 +206,7 @@ fun ServerScreen(id: String) {
                 GroupRow(stringResource(R.string.device_name), s.deviceName.ifEmpty { Sensors.defaultDeviceName(context) }, icon = Icons.Outlined.Edit, showChevron = true, onClick = { editDevice = true })
                 if (s.registration.isNotEmpty()) GroupRow(stringResource(R.string.forget_registration), stringResource(R.string.forget_registration_sub), icon = Icons.Outlined.Delete, titleColor = CtrlColors.Error, onClick = { confirm = "registration" })
             }
+            if (s.signedIn) FavouritesGroup(s)
             if (s.signedIn) TileGroup(id)
             Group(stringResource(R.string.sign_in_group)) {
                 GroupRow(stringResource(R.string.sign_in_again), icon = Icons.Outlined.Login, showChevron = true, onClick = { nav.navigate(SignInRoute(id)) })
@@ -252,6 +254,48 @@ fun ServerScreen(id: String) {
     }
     @Suppress("UNUSED_EXPRESSION") scope
     @Suppress("UNUSED_EXPRESSION") Gutter
+}
+
+/** What the favourites widget shows, picked from what this server has. */
+@Composable
+private fun FavouritesGroup(s: com.vknxworks.homectrl.data.ha.Server) {
+    val context = LocalContext.current
+    val c = context.container
+    var states by remember(s.id) { mutableStateOf<List<com.vknxworks.homectrl.data.ha.Favourites.Item>?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    val max = com.vknxworks.homectrl.data.ha.Favourites.MAX
+    Group(stringResource(R.string.fav_group), footer = Tr.f(R.string.fav_footer, max)) {
+        GroupRow(stringResource(R.string.fav_pick), if (s.favourites.isEmpty()) stringResource(R.string.none) else Tr.f(R.string.fav_count, s.favourites.size, max), icon = Icons.Outlined.StarOutline, showChevron = true, onClick = {
+            if (!loading) {
+                loading = true
+                c.appScope.launch {
+                    val list = runCatching { com.vknxworks.homectrl.data.ha.Favourites.items(c.hub.session(s.id)!!.getJson("api/states")) }
+                    withContext(Dispatchers.Main) {
+                        loading = false
+                        list.onSuccess { states = it }.onFailure { e -> toast(context, errorText(e)) }
+                    }
+                }
+            }
+        })
+    }
+    val all = states ?: return
+    var picked by remember(all) { mutableStateOf(s.favourites) }
+    // Kept when the sheet closes, and also when you go straight to the home screen to look at the widget.
+    val saved by androidx.compose.runtime.rememberUpdatedState(s.favourites)
+    androidx.lifecycle.compose.LifecycleStartEffect(all) {
+        onStopOrDispose {
+            val now = picked
+            if (now != saved) c.appScope.launch { com.vknxworks.homectrl.notify.FavouritesWidget.choose(context.applicationContext, s.id, now, all) }
+        }
+    }
+    com.vknxworks.homectrl.ui.components.PickSeveralSheet(
+        title = stringResource(R.string.fav_pick),
+        note = Tr.f(R.string.fav_count, picked.size, max),
+        options = all.map { Triple(it.id, it.name, it.id) },
+        picked = picked,
+        max = max,
+        onDismiss = { states = null },
+    ) { picked = it }
 }
 
 /** The Quick Settings tile: the one entity it switches, picked from what this server has. */

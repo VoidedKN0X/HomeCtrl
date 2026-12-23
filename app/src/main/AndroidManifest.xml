@@ -98,6 +98,21 @@
             </intent-filter>
             <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
         </service>
+        <!-- The favourites widget on the home screen. Only Android and the widget's own buttons can reach it. -->
+        <receiver
+            android:name=".notify.FavouritesWidgetProvider"
+            android:exported="false"
+            android:label="@string/fav_widget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/favourites_widget_info" />
+        </receiver>
+        <!-- Carries out the widget's taps and refreshes. Only Android's job scheduler can bind it. -->
+        <service
+            android:name=".notify.FavouritesWidgetJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- After the phone restarts (or HomeCtrl is updated), the background connections are set up again when
              they're turned on. Only Android itself can send these broadcasts. -->
         <receiver
