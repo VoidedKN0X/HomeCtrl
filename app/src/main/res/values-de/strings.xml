@@ -101,11 +101,16 @@
     <string name="err_timeout">Der Server hat zu lange für die Antwort gebraucht.</string>
     <string name="err_tls">Sichere Verbindung fehlgeschlagen: %1$s</string>
     <string name="err_network">Netzwerkfehler</string>
+    <string name="err_unexpected">In HomeCtrl selbst ist etwas schiefgegangen, nicht im Netzwerk (%1$s).</string>
     <string name="err_no_answer">Der Server wurde erreicht, aber seine Antwort kam nicht an.</string>
     <string name="err_closed">Die Verbindung wurde geschlossen, bevor eine Antwort kam. Das war der Server oder etwas davor.</string>
     <string name="err_no_route">Das Netzwerk dieses Telefons hat gerade keinen Weg zur Adresse des Servers.</string>
     <string name="err_interrupted">Das Netzwerk hat gewechselt, während HomeCtrl auf eine Antwort wartete. Versuche es noch einmal.</string>
     <string name="err_vpn">Ein VPN ist an und kann das verursachen: Versuche es ohne, oder prüfe seine Einstellungen (Exit-Node, IPv6, erlaubte Apps).</string>
+    <string name="kind_this_phone">dieses Telefon</string>
+    <string name="kind_home">Adresse im Heimnetz</string>
+    <string name="kind_tailscale">Tailscale-Adresse</string>
+    <string name="kind_public">öffentliche Adresse</string>
     <string name="err_too_large">Der Server hat eine unerwartet große Antwort geschickt, darum hat HomeCtrl sie nicht gelesen.</string>
     <string name="err_redirect">Diese Anfrage wurde nicht an einen anderen Server weitergeleitet (%1$s).</string>
     <string name="err_locked">HomeCtrl ist gesperrt. Entsperre es und versuch es noch einmal.</string>

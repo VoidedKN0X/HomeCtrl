@@ -155,6 +155,29 @@ object WebRules {
         return o.startsWith("https://") || (passed != null && origin(passed) == o)
     }
 
+    private val NET_ERROR = Regex("ERR_[A-Z0-9_]+")
+
+    /** The web view's own name for a failure ("ERR_CONNECTION_RESET"), without anything that names the server. */
+    fun netError(description: CharSequence?): String? = description?.let { NET_ERROR.find(it)?.value }
+
+    /** What a failure of the whole page means ([name]: see [netError]); the web view's own codes lump most of them together. */
+    fun pageError(name: String?): ApiError = when {
+        name == null -> ApiError.Network
+        name.startsWith("ERR_NAME_") || name.startsWith("ERR_DNS_") -> ApiError.UnknownHost
+        name == "ERR_CONNECTION_REFUSED" -> ApiError.Refused
+        name.endsWith("TIMED_OUT") -> ApiError.Timeout
+        name in setOf("ERR_NETWORK_CHANGED", "ERR_NETWORK_IO_SUSPENDED", "ERR_CONNECTION_ABORTED") -> ApiError.Interrupted
+        name in setOf("ERR_INTERNET_DISCONNECTED", "ERR_ADDRESS_UNREACHABLE", "ERR_ADDRESS_INVALID", "ERR_NETWORK_ACCESS_DENIED") -> ApiError.NoRoute
+        name.startsWith("ERR_CERT_") -> ApiError.UntrustedCertificate
+        name.startsWith("ERR_SSL_") || name.startsWith("ERR_BAD_SSL_") -> ApiError.Tls(name)
+        name in setOf("ERR_CONNECTION_RESET", "ERR_CONNECTION_CLOSED", "ERR_CONNECTION_FAILED", "ERR_EMPTY_RESPONSE", "ERR_SOCKET_NOT_CONNECTED", "ERR_INCOMPLETE_CHUNKED_ENCODING", "ERR_CONTENT_LENGTH_MISMATCH") ||
+            name.startsWith("ERR_HTTP2_") || name.startsWith("ERR_QUIC_") || name.startsWith("ERR_SPDY_") -> ApiError.Closed
+        else -> ApiError.Network
+    }
+
+    /** A failure that may well be over a second later (a VPN going on or off does this): worth one quiet new try. */
+    fun transient(e: ApiError): Boolean = e is ApiError.Interrupted || e is ApiError.NoRoute || e is ApiError.Closed
+
     // ------------------------------------------------------------ messages
 
     const val SET_TOKEN = "externalAuthSetToken"

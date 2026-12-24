@@ -53,7 +53,6 @@ import com.vknxworks.homectrl.data.str
 import com.vknxworks.homectrl.ui.errorText
 import com.vknxworks.homectrl.ui.lock.AppLock
 import com.vknxworks.homectrl.ui.toast
-import com.vknxworks.homectrl.ui.withVpn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -146,6 +145,7 @@ class WebHost(private val c: AppContainer) {
     private var failure: WebRules.HttpFailure? = null
     private var failureText = ""
     private var failureDetail: String? = null
+    private var transient = false
     /** HomeCtrl's own check of the only address failed (why, and in technical terms); the page still tries. */
     private var checkFailed: Pair<String, String?>? = null
     private var deadlineJob: Job? = null
@@ -157,6 +157,7 @@ class WebHost(private val c: AppContainer) {
     /** The address where Home Assistant answered HomeCtrl's own check, for this load and this network. */
     private var passed: String? = null
     private var authJob: Job? = null
+    private var quietJob: Job? = null
     private var authWaits = false
     private var loadedAt = 0L
     private val prefs by lazy { c.context.getSharedPreferences("shell", Context.MODE_PRIVATE) }
@@ -191,6 +192,7 @@ class WebHost(private val c: AppContainer) {
         readyJob?.cancel()
         deadlineJob?.cancel()
         authJob?.cancel()
+        quietJob?.cancel()
         passed = null
         checkFailed = null
         committed = false
@@ -340,6 +342,7 @@ class WebHost(private val c: AppContainer) {
     private fun destroyWeb() {
         readyJob?.cancel()
         authJob?.cancel()
+        quietJob?.cancel()
         deadlineJob?.cancel()
         hideFullscreen()
         web?.let { w ->
@@ -519,6 +522,7 @@ class WebHost(private val c: AppContainer) {
         readyJob?.cancel()
         if (state.value is ShellState.Loading) {
             state.value = ShellState.Ready
+            retried = false
             checkFailed = null
             // Tells Android the app is usable now (its "fully drawn" time is what start-up is measured by).
             if (!timed) {
@@ -586,7 +590,7 @@ class WebHost(private val c: AppContainer) {
                     is ApiError.StorageBusy -> state.value = ShellState.Failed(errorText(e))
                     else -> {
                         run(WebRules.TOKEN_FAILED_JS)
-                        if (state.value is ShellState.Loading) state.value = ShellState.Failed(errorText(e))
+                        if (state.value is ShellState.Loading) state.value = ShellState.Failed(errorText(e), address = base, detail = session?.trouble())
                     }
                 }
             }
@@ -874,14 +878,11 @@ class WebHost(private val c: AppContainer) {
             // (As for an error answer below: only when it is the page itself that got no answer.)
             if (WebRules.speculative(request.requestHeaders)) return
             noPage = true
-            failureDetail = "WebView ${NET_ERROR.find(error.description ?: "")?.value ?: error.errorCode} · ${sinceLoad()}"
-            failureText = withVpn(Tr.t(when (error.errorCode) {
-                ERROR_HOST_LOOKUP -> R.string.err_unknown_host
-                ERROR_CONNECT -> R.string.err_refused
-                ERROR_TIMEOUT -> R.string.err_timeout
-                ERROR_FAILED_SSL_HANDSHAKE -> R.string.err_untrusted
-                else -> R.string.err_network
-            }), error.errorCode != ERROR_FAILED_SSL_HANDSHAKE)
+            val name = WebRules.netError(error.description)
+            val why = WebRules.pageError(name)
+            failureDetail = "WebView ${name ?: error.errorCode} · ${sinceLoad()}"
+            failureText = errorText(why)
+            transient = WebRules.transient(why)
             failure = WebRules.HttpFailure(request.url.toString(), WebRules.NO_ANSWER, android.os.SystemClock.elapsedRealtime())
             if (pageLoading) checkFailure(view.url)
         }
@@ -944,6 +945,19 @@ class WebHost(private val c: AppContainer) {
         val f = failure ?: return false
         if (!WebRules.pageFailed(f, shown, android.os.SystemClock.elapsedRealtime(), state.value is ShellState.Ready)) return false
         failure = null
+        val at = base
+        if (f.status == WebRules.NO_ANSWER && transient && !retried && at != null) {
+            // One quiet new try after a moment, behind the start screen; the next failure is said.
+            retried = true
+            readyJob?.cancel()
+            state.value = ShellState.Loading
+            quietJob?.cancel()
+            quietJob = c.appScope.launch(Dispatchers.Main) {
+                delay(QUIET_RETRY_MS)
+                if (base == at && state.value is ShellState.Loading) openPage(at)
+            }
+            return true
+        }
         retryOtherAddress(if (f.status == WebRules.NO_ANSWER) failureText else Tr.f(R.string.err_status, f.status, "").trim())
         return true
     }
@@ -967,6 +981,14 @@ class WebHost(private val c: AppContainer) {
     }
 
     private fun sinceLoad() = NetFailure.seconds(android.os.SystemClock.elapsedRealtime() - loadedAt)
+
+    private fun openPage(at: String) {
+        committed = false
+        noPage = false
+        failure = null
+        loadedAt = android.os.SystemClock.elapsedRealtime()
+        web?.loadUrl("$at/?external_auth=1")
+    }
 
     private fun giveUp(text: String, detail: String?) {
         web?.stopLoading()
@@ -1002,15 +1024,12 @@ class WebHost(private val c: AppContainer) {
                 prefs.edit().putString("base_$id", now).apply()
                 onLocal.value = session?.onLocal == true
                 state.value = ShellState.Loading
-                committed = false
-                noPage = false
-                loadedAt = android.os.SystemClock.elapsedRealtime()
-                web?.loadUrl("$now/?external_auth=1")
+                openPage(now)
             } else {
                 web?.loadUrl("about:blank")
                 // The page only says that it got no answer; the check knows why.
                 val why = check.exceptionOrNull()?.takeIf { page != null && ApiError.from(it).unreachable }?.let(::errorText)
-                state.value = ShellState.Failed(why ?: text, address = base ?: now, detail = listOfNotNull(session?.trouble(), page).joinToString(" / ").ifEmpty { null })
+                state.value = ShellState.Failed(why ?: text, address = base ?: now, detail = listOfNotNull(session?.led(), page).joinToString(" / ").ifEmpty { null })
             }
         }
     }
@@ -1083,7 +1102,7 @@ class WebHost(private val c: AppContainer) {
         /** After HomeCtrl's own check gave up: how long the page may take to start, and then to be drawn. */
         private const val PAGE_START_MS = 15_000L
         private const val PAGE_DRAW_MS = 45_000L
-        private val NET_ERROR = Regex("ERR_[A-Z_]+")
+        private const val QUIET_RETRY_MS = 1_000L
 
         private const val FREEZE_AFTER_MS = 15_000L
 

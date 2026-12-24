@@ -41,6 +41,15 @@ class Reached : EventListener() {
     @Volatile var yes = false
         private set
 
+    /** Every address the server's name led to (none when it is an address itself: then [tried] has it). */
+    @Volatile var found: List<InetAddress> = emptyList()
+        private set
+    val tried = CopyOnWriteArrayList<InetAddress>()
+
+    override fun dnsEnd(call: Call, domainName: String, inetAddressList: List<@JvmSuppressWildcards InetAddress>) {
+        found = inetAddressList
+    }
+
     /**
      * The address the call was waiting for once it was reached. During the encryption's start OkHttp doesn't say which
      * one it is; when several were still being tried they are all here.
@@ -49,7 +58,7 @@ class Reached : EventListener() {
         private set
 
     override fun connectStart(call: Call, inetSocketAddress: InetSocketAddress, proxy: Proxy) {
-        if (proxy.type() == Proxy.Type.DIRECT) inetSocketAddress.address?.let(trying::add)
+        if (proxy.type() == Proxy.Type.DIRECT) inetSocketAddress.address?.let { trying.add(it); tried.addIfAbsent(it) }
     }
 
     override fun connectFailed(call: Call, inetSocketAddress: InetSocketAddress, proxy: Proxy, protocol: Protocol?, ioe: IOException) {

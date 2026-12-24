@@ -147,6 +147,32 @@ class ReachTest {
     }
 
     @Test
+    fun closedOnceIsTriedOnceMore() {
+        lookup("127.0.0.1")
+        var n = 0
+        val s = session(server { if (++n == 1) request(it) else homeAssistant(it) })
+        runBlocking { s.connect() }
+        assertEquals(2, n)
+        // Always closed: said after the second try, not tried on and on. (OkHttp repeats a request itself only on a connection used before.)
+        n = 0
+        assertEquals(ApiError.Closed, failure(session(server { n++; request(it) })))
+        assertEquals(2, n)
+    }
+
+    @Test
+    fun saysWhatKindOfAddressButNeverWhich() {
+        fun kinds(vararg a: String) = com.vknxworks.homectrl.data.net.AddressKind.kinds(a.map(InetAddress::getByName)).map { (k, v6) -> "$k${if (v6) "6" else ""}" }
+        assertEquals(listOf("HOME", "TAILSCALE", "PUBLIC"), kinds("10.0.0.2", "192.168.0.10", "100.64.0.9", "100.128.0.1", "198.51.100.7"))
+        assertEquals(listOf("TAILSCALE6", "HOME6", "PUBLIC6", "THIS_PHONE"), kinds("fd7a:115c:a1e0::1", "fd00::1", "fe80::1", "2001:db8::1", "127.0.0.1"))
+        lookup("127.0.0.1")
+        val free = ServerSocket(0).use { it.localPort }
+        val s = session(free)
+        assertEquals(ApiError.Refused, failure(s))
+        val line = s.trouble()!!
+        assertTrue(line, line.startsWith("#") && "127.0.0.1" !in line && "ha.test" !in line && "ConnectException" in line)
+    }
+
+    @Test
     fun reachedButNoAnswerIsNotNetworkError() {
         lookup("127.0.0.1")
         val s = session(server { request(it); Thread.sleep(30_000) })

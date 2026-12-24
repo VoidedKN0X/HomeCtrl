@@ -177,7 +177,8 @@ fun SignInScreen(existing: String?) {
     }
 
     // Why the server wasn't found, in technical terms: a small line for a screenshot.
-    var trouble: String? = null
+    var trouble by remember { mutableStateOf<String?>(null) }
+    var led by remember { mutableStateOf<String?>(null) }
     fun failed(e: Exception) {
         PendingSignIn.message.value = listOfNotNull(errorText(e), trouble).joinToString("\n") to true
     }
@@ -190,6 +191,7 @@ fun SignInScreen(existing: String?) {
             val s = Session(d, null, null)
             try {
                 s.connect()
+                led = s.led()
                 return s to d
             } catch (e: ApiError) {
                 if (e !is ApiError.UntrustedCertificate && e !is ApiError.PinMismatch) {
@@ -278,7 +280,12 @@ fun SignInScreen(existing: String?) {
         com.vknxworks.homectrl.ui.web.AuthWebScreen(
             reached, base,
             onCode = { withCode(reached, it) },
-            onFailed = { why -> page = null; PendingSignIn.busy.value = false; PendingSignIn.message.value = Tr.t(why) to true },
+            onFailed = { why, detail ->
+                page = null
+                PendingSignIn.busy.value = false
+                val line = listOfNotNull(led, detail).joinToString(" / ").takeIf { detail != null }
+                PendingSignIn.message.value = listOfNotNull(why, line).joinToString("\n") to true
+            },
             onBack = { page = null; PendingSignIn.busy.value = false },
         )
         return

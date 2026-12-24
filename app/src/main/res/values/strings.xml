@@ -130,11 +130,16 @@
     <string name="err_timeout">The server took too long to answer.</string>
     <string name="err_tls">Secure connection failed: %1$s</string>
     <string name="err_network">Network error</string>
+    <string name="err_unexpected">Something went wrong in HomeCtrl itself, not on the network (%1$s).</string>
     <string name="err_no_answer">The server was reached, but its answer didn\'t arrive.</string>
     <string name="err_closed">The connection was closed before an answer came. The server, or something in front of it, did that.</string>
     <string name="err_no_route">This phone\'s network has no way to the server\'s address right now.</string>
     <string name="err_interrupted">The network changed while HomeCtrl was waiting for an answer. Try again.</string>
     <string name="err_vpn">A VPN is on and can cause this: try without it, or check its settings (exit node, IPv6, allowed apps).</string>
+    <string name="kind_this_phone">this phone</string>
+    <string name="kind_home">home network address</string>
+    <string name="kind_tailscale">Tailscale address</string>
+    <string name="kind_public">public address</string>
     <string name="err_too_large">The server sent an unexpectedly large answer, so HomeCtrl didn\'t read it.</string>
     <string name="err_redirect">Refused to send this request on to another server (%1$s).</string>
     <string name="err_locked">HomeCtrl is locked. Unlock it and try again.</string>

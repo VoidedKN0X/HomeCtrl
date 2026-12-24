@@ -11,6 +11,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import com.vknxworks.homectrl.data.net.AddressKind
 import com.vknxworks.homectrl.data.net.NetFailure
 import com.vknxworks.homectrl.data.net.Reached
 import com.vknxworks.homectrl.data.net.SilentLast
@@ -65,6 +66,8 @@ sealed class ApiError : Exception() {
     data object Timeout : ApiError()
     data class Tls(val reason: String) : ApiError()
     data object Network : ApiError()
+    /** Not the network at all: something in HomeCtrl or the phone went wrong ([what]: the kind of error). */
+    data class Unexpected(val what: String) : ApiError()
     /** The server was reached, but its answer didn't arrive in time. */
     data object NoAnswer : ApiError()
     /** The connection was made and then closed or cut off without an answer (by the server, or something on the way). */
@@ -91,6 +94,7 @@ sealed class ApiError : Exception() {
             if (e is ApiError) return e
             if (e is LockedException) return Locked
             if (e is UnreadableException) return if (e.busy) StorageBusy else SignInLost
+            if (e is kotlinx.coroutines.TimeoutCancellationException) return Timeout
             var c: Throwable? = e
             while (c != null) {
                 when (c) {
@@ -115,7 +119,8 @@ sealed class ApiError : Exception() {
                 }
                 c = c.cause.takeIf { it !== c }
             }
-            return Network
+            // Only a failure of the network is called that: anything else would send you looking in the wrong place.
+            return if (generateSequence(e) { x -> x.cause.takeIf { it !== x } }.take(10).any { it is IOException }) Network else Unexpected(e.javaClass.simpleName)
         }
     }
 }
@@ -221,7 +226,7 @@ fun forgetConnections() {
 }
 
 /** A client trusting [pin] too, refusing redirects to another server, with [readTimeout] seconds (0: none). */
-fun httpClient(pin: String?, readTimeout: Long = 30): OkHttpClient {
+fun httpClient(pin: String?, readTimeout: Long = 30, plain: Boolean = false): OkHttpClient {
     val tm = Tls.Pinned(pin)
     val ctx = SSLContext.getInstance("TLS").apply { init(null, arrayOf(tm), null) }
     return base().newBuilder()
@@ -230,6 +235,7 @@ fun httpClient(pin: String?, readTimeout: Long = 30): OkHttpClient {
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(readTimeout, TimeUnit.SECONDS)
         .pingInterval(0, TimeUnit.SECONDS)
+        .apply { if (plain) protocols(listOf(okhttp3.Protocol.HTTP_1_1)) }
         .addNetworkInterceptor(Interceptor { chain ->
             // The token never follows a redirect to another server.
             val first = chain.call().request().url
@@ -293,8 +299,25 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
 
     private val troubles = java.util.concurrent.ConcurrentHashMap<String, String>()
 
-    /** Why each address didn't answer the last time, in technical terms and without naming it; null when none failed. */
-    fun trouble(): String? = server.urls().mapNotNull { troubles[it] }.joinToString(" / ").ifEmpty { null }
+    private val kinds = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** For a small line below a failure: what kind of address each one led to and why it didn't answer, never which. Null when none failed. */
+    fun trouble(): String? = server.urls().mapNotNull { u -> troubles[u]?.let { listOfNotNull(kinds[u], it).joinToString(" · ") } }.joinToString(" / ").ifEmpty { null }
+
+    /** The same for a page that failed: HomeCtrl's own check may have been fine, and then only the kind of address is known. */
+    fun led(): String? = trouble() ?: server.urls().mapNotNull { kinds[it] }.distinct().joinToString(" / ").ifEmpty { null }
+
+    private fun remember(raw: String, found: List<java.net.InetAddress>) {
+        if (found.isEmpty()) return
+        kinds[raw] = AddressKind.kinds(found).joinToString(" + ") { (k, v6) ->
+            Tr.t(when (k) {
+                AddressKind.THIS_PHONE -> com.vknxworks.homectrl.R.string.kind_this_phone
+                AddressKind.HOME -> com.vknxworks.homectrl.R.string.kind_home
+                AddressKind.TAILSCALE -> com.vknxworks.homectrl.R.string.kind_tailscale
+                AddressKind.PUBLIC -> com.vknxworks.homectrl.R.string.kind_public
+            }) + if (v6) " (IPv6)" else ""
+        }
+    }
 
     val currentBase: HttpUrl? get() = base?.first
 
@@ -316,12 +339,19 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
 
     /** Asks [raw] whether it is Home Assistant (waiting at most [wait] seconds); the base to use, or why not. */
     private suspend fun probe(raw: String, wait: Long): Result<Triple<HttpUrl, OkHttpClient, OkHttpClient>> {
+        val first = probeOnce(raw, wait, false)
+        // Closed at once or halfway: once more and in the plainest way (HTTP/1.1), which some proxies need.
+        return if (first.exceptionOrNull() is ApiError.Closed) probeOnce(raw, wait, true) else first
+    }
+
+    private suspend fun probeOnce(raw: String, wait: Long, plain: Boolean): Result<Triple<HttpUrl, OkHttpClient, OkHttpClient>> {
         val u = (raw.trimEnd('/') + "/").toHttpUrlOrNull() ?: return Result.failure(ApiError.NoAddress)
         val pin = pinFor(u)
         val reached = Reached()
-        val probe = httpClient(pin, wait).newBuilder().callTimeout(wait, TimeUnit.SECONDS).eventListener(reached).build()
+        val probe = httpClient(pin, wait, plain).newBuilder().callTimeout(wait, TimeUnit.SECONDS).eventListener(reached).build()
         val start = System.nanoTime()
         troubles.remove(raw)
+        kinds.remove(raw)
         return try {
             // /auth/providers needs no token and only Home Assistant answers it like this.
             // The answer is read there too: its text may still be on its way, and Android refuses to wait for the network on the main thread.
@@ -329,7 +359,7 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
                 probe.newCall(Request.Builder().url(u.resolve("auth/providers")!!).build()).await().use { it.code to String(it.bytesAtMost(64 * 1024)) }
             }
             when {
-                code == 200 && text.contains("\"type\"") -> Result.success(Triple(u, httpClient(pin, 30), httpClient(pin, 0)))
+                code == 200 && text.contains("\"type\"") -> Result.success(Triple(u, httpClient(pin, 30, plain), httpClient(pin, 0, plain)))
                 // A proxy in front of a Home Assistant that is down (or Home Assistant still starting): its status, plainly.
                 code >= 500 -> Result.failure(ApiError.Status(code, null))
                 else -> Result.failure(ApiError.NotHomeAssistant)
@@ -339,8 +369,11 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
             val why = ApiError.from(e).let { if (it is ApiError.Timeout && reached.yes) ApiError.NoAnswer else it }
             // The next try starts with another of its addresses, if there is one.
             if (why is ApiError.NoAnswer) reached.addresses.forEach(order::wasSilent)
+            // (Also for what isn't a network failure at all: this line is how it is found.)
             if (why.unreachable) troubles[raw] = NetFailure.detail(e, (System.nanoTime() - start) / 1_000_000)
             Result.failure(why)
+        } finally {
+            remember(raw, reached.found.ifEmpty { reached.tried })
         }
     }
 

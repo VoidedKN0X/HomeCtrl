@@ -90,6 +90,25 @@ class WebRulesTest {
     }
 
     @Test
+    fun aPageThatFailsSaysWhat() {
+        fun e(d: String) = WebRules.pageError(WebRules.netError(d))
+        assertEquals("ERR_HTTP2_PROTOCOL_ERROR", WebRules.netError("net::ERR_HTTP2_PROTOCOL_ERROR"))
+        assertEquals(ApiError.Interrupted, e("net::ERR_NETWORK_CHANGED"))
+        assertEquals(ApiError.NoRoute, e("net::ERR_ADDRESS_UNREACHABLE"))
+        assertEquals(ApiError.NoRoute, e("net::ERR_INTERNET_DISCONNECTED"))
+        for (d in listOf("RESET", "CLOSED")) assertEquals(ApiError.Closed, e("net::ERR_CONNECTION_$d"))
+        for (d in listOf("QUIC_PROTOCOL_ERROR", "HTTP2_PING_FAILED", "EMPTY_RESPONSE")) assertEquals(ApiError.Closed, e("net::ERR_$d"))
+        assertEquals(ApiError.UnknownHost, e("net::ERR_NAME_NOT_RESOLVED"))
+        assertEquals(ApiError.Refused, e("net::ERR_CONNECTION_REFUSED"))
+        assertEquals(ApiError.Timeout, e("net::ERR_CONNECTION_TIMED_OUT"))
+        assertEquals(ApiError.Tls("ERR_SSL_PROTOCOL_ERROR"), e("net::ERR_SSL_PROTOCOL_ERROR"))
+        assertEquals(ApiError.Network, WebRules.pageError(null))
+        // One quiet new try only for what may be over in a moment.
+        assertTrue(listOf("ERR_NETWORK_CHANGED", "ERR_CONNECTION_RESET", "ERR_ADDRESS_UNREACHABLE", "ERR_QUIC_PROTOCOL_ERROR").all { WebRules.transient(WebRules.pageError(it)) })
+        assertFalse(listOf("ERR_NAME_NOT_RESOLVED", "ERR_CONNECTION_REFUSED", "ERR_CONNECTION_TIMED_OUT", "ERR_CERT_DATE_INVALID", null).any { WebRules.transient(WebRules.pageError(it)) })
+    }
+
+    @Test
     fun plainHttpGetsTheSignInOnlyAfterAPassedCheck() {
         val https = "https://ha.example.com"
         val http = "http://192.168.0.10:8123"

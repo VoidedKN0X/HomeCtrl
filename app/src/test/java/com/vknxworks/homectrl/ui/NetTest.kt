@@ -43,6 +43,11 @@ class NetTest {
         after(1)
         Net.routes(2, "0.0.0.0/0 ::/0")
         after(2)
+        // Told of the same network and its routes once more: nothing changed.
+        Net.available(2)
+        Net.vpn.value = true
+        Net.routes(2, "0.0.0.0/0 ::/0")
+        after(2)
         // Gone and back on the same network.
         Net.lost(2)
         assertFalse(Net.vpn.value || Net.online.value)

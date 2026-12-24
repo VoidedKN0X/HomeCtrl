@@ -43,8 +43,11 @@ import com.vknxworks.homectrl.R
 import com.vknxworks.homectrl.data.ha.Rest
 import com.vknxworks.homectrl.data.ha.Server
 import com.vknxworks.homectrl.data.ha.Tls
+import com.vknxworks.homectrl.data.ha.Tr
 import com.vknxworks.homectrl.data.ha.WebRules
+import com.vknxworks.homectrl.data.net.NetFailure
 import com.vknxworks.homectrl.ui.components.ScreenTopBar
+import com.vknxworks.homectrl.ui.errorText
 import com.vknxworks.homectrl.ui.theme.CtrlColors
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.ByteArrayInputStream
@@ -58,7 +61,7 @@ private const val SIGN_IN_PROFILE = "sign-in"
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun AuthWebScreen(server: Server, base: String, onCode: (String) -> Unit, onFailed: (Int) -> Unit, onBack: () -> Unit) {
+fun AuthWebScreen(server: Server, base: String, onCode: (String) -> Unit, onFailed: (text: String, detail: String?) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val origins = remember(server) { WebRules.origins(server) }
     val state = remember { Rest.randomHex(16) }
@@ -88,12 +91,16 @@ fun AuthWebScreen(server: Server, base: String, onCode: (String) -> Unit, onFail
             }
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             var done = false
+            var failed = false
+            var retried = false
+            var noPage = false
+            val start = android.os.SystemClock.elapsedRealtime()
             fun take(url: String): Boolean {
                 if (WebRules.main(url, origins) != WebRules.Main.CALLBACK) return false
                 if (!done) {
                     done = true
                     val code = WebRules.callbackCode(url, state)
-                    post { if (code != null) onCode(code) else onFailed(R.string.signing_in_failed) }
+                    post { if (code != null) onCode(code) else onFailed(Tr.t(R.string.signing_in_failed), null) }
                 }
                 return true
             }
@@ -120,12 +127,26 @@ fun AuthWebScreen(server: Server, base: String, onCode: (String) -> Unit, onFail
                     val cert = error.certificate?.x509Certificate
                     if (pin != null && cert != null && Tls.sha256(cert.encoded).equals(pin, ignoreCase = true)) handler.proceed() else {
                         handler.cancel()
-                        post { onFailed(R.string.err_untrusted) }
+                        post { onFailed(Tr.t(R.string.err_untrusted), null) }
                     }
                 }
 
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                    if (request.isForMainFrame && !done) post { onFailed(R.string.err_network) }
+                    if (!request.isForMainFrame || done || failed) return
+                    val name = WebRules.netError(error.description)
+                    val why = WebRules.pageError(name)
+                    if (WebRules.transient(why) && !retried) {
+                        // Once more after a moment (a VPN going on or off breaks what is under way), then it is said.
+                        retried = true
+                        noPage = true
+                        loading = true
+                        val url = request.url.toString()
+                        view.postDelayed({ if (!done && !failed) { noPage = false; view.loadUrl(url) } }, 1_000)
+                        return
+                    }
+                    failed = true
+                    val took = NetFailure.seconds(android.os.SystemClock.elapsedRealtime() - start)
+                    post { onFailed(errorText(why), "WebView ${name ?: error.errorCode} · $took") }
                 }
 
                 override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
@@ -133,7 +154,7 @@ fun AuthWebScreen(server: Server, base: String, onCode: (String) -> Unit, onFail
                 }
 
                 override fun onPageFinished(view: WebView, url: String?) {
-                    loading = false
+                    if (!noPage && !failed) loading = false
                 }
             }
             loadUrl(WebRules.authorizeUrl(base, state))
