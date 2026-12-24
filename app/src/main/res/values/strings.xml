@@ -150,6 +150,8 @@
     <string name="test_message">Notifications from Home Assistant reach this phone.</string>
     <string name="service_title">Connected to Home Assistant</string>
     <string name="service_body">For the notifications and sensors you turned on</string>
+    <string name="service_title_off">No connection to Home Assistant</string>
+    <string name="service_body_off">Notifications don\'t arrive now. HomeCtrl keeps trying.</string>
     <string name="try_again">Try again</string>
     <string name="notifications">Notifications</string>
     <string name="connecting">Connecting</string>

@@ -81,6 +81,50 @@ class ReachTest {
         assertEquals(null, s.trouble())
     }
 
+    /** Accepts and never says a word, on [port] of another local address. */
+    private fun silent(addr: String, port: Int) {
+        val s = ServerSocket(port, 50, InetAddress.getByName(addr)).also { open += it }
+        thread(isDaemon = true) { while (!s.isClosed) open += runCatching { s.accept() }.getOrNull() ?: break }
+    }
+
+    @Test
+    fun anAddressThatAcceptsAndStaysSilentGoesLast() {
+        val port = server()
+        silent("127.0.0.2", port)
+        lookup("127.0.0.2", "127.0.0.1")
+        val s = session(port)
+        assertEquals(ApiError.NoAnswer, failure(s))
+        // The next try starts with the other address, at once.
+        val t = System.nanoTime()
+        runBlocking { s.connect() }
+        assertTrue((System.nanoTime() - t) / 1_000_000 < 3_000)
+        // Until the network changes: then the order is the network's own again.
+        forgetConnections()
+        s.resetBase()
+        assertEquals(ApiError.NoAnswer, failure(s))
+    }
+
+    @Test
+    fun theOnlyAddressIsNeverLeftOut() {
+        val d = com.vknxworks.homectrl.data.net.SilentLast { object : Dns { override fun lookup(hostname: String) = listOf("127.0.0.2", "127.0.0.3", "127.0.0.1").map(InetAddress::getByName) } }
+        fun order() = d.lookup("ha.test").map { it.hostAddress }
+        d.wasSilent(InetAddress.getByName("127.0.0.2"))
+        assertEquals(listOf("127.0.0.3", "127.0.0.1", "127.0.0.2"), order())
+        d.wasSilent(InetAddress.getByName("127.0.0.3"))
+        d.wasSilent(InetAddress.getByName("127.0.0.1"))
+        assertEquals(listOf("127.0.0.2", "127.0.0.3", "127.0.0.1"), order())
+        d.forget()
+        assertEquals(listOf("127.0.0.2", "127.0.0.3", "127.0.0.1"), order())
+    }
+
+    @Test
+    fun theNotificationSaysWhatNeedsYouFirst() {
+        assertEquals(null, BackgroundTrouble.of(listOf(Status.Connected, Status.Connected)))
+        assertEquals(BackgroundTrouble.NO_CONNECTION, BackgroundTrouble.of(listOf(Status.Connected, Status.Offline(ApiError.Timeout))))
+        assertEquals(BackgroundTrouble.LOCKED, BackgroundTrouble.of(listOf(Status.Connecting, Status.Locked)))
+        assertEquals(BackgroundTrouble.SIGNED_OUT, BackgroundTrouble.of(listOf(Status.Locked, Status.SignedOut)))
+    }
+
     @Test
     fun ipv6Only() {
         assumeTrue(runCatching { ServerSocket(0, 1, InetAddress.getByName("::1")).close() }.isSuccess)

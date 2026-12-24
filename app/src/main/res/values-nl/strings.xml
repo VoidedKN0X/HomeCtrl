@@ -117,6 +117,8 @@
     <string name="test_message">Meldingen van Home Assistant komen aan op deze telefoon.</string>
     <string name="service_title">Verbonden met Home Assistant</string>
     <string name="service_body">Voor de meldingen en sensoren die je hebt aangezet</string>
+    <string name="service_title_off">Geen verbinding met Home Assistant</string>
+    <string name="service_body_off">Meldingen komen nu niet binnen. HomeCtrl blijft het proberen.</string>
     <string name="try_again">Opnieuw proberen</string>
     <string name="notifications">Meldingen</string>
     <string name="connecting">Verbinden</string>

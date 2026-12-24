@@ -37,6 +37,8 @@ class WireTest {
     fun close() {
         scope.cancel()
         open.forEach { runCatching { it.close() } }
+        names = okhttp3.Dns.SYSTEM
+        forgetConnections()
     }
 
     private fun store(name: String) = KeyStore.getInstance("PKCS12").apply { certs.getValue(name).inputStream().use { load(it, "test-only".toCharArray()) } }
@@ -112,6 +114,21 @@ class WireTest {
         // Confirmed: also for an address its certificate doesn't name.
         assertEquals(null, why { session(url, mapOf(key to pin("A"))).connect() })
         assertEquals(listOf("own GET /auth/providers"), seen.toList())
+    }
+
+    @Test
+    fun aSilentAddressDuringTheHandshakeGoesLast() {
+        val port = server("own", "A") { c, _ -> c.say(good) }
+        val mute = ServerSocket(port, 50, InetAddress.getByName("127.0.0.2")).also { open += it }
+        thread(isDaemon = true) { while (!mute.isClosed) open += runCatching { mute.accept() }.getOrNull() ?: break }
+        names = object : okhttp3.Dns { override fun lookup(hostname: String) = listOf("127.0.0.2", "127.0.0.1").map(InetAddress::getByName) }
+        forgetConnections()
+        val s = session("https://ha.test:$port", mapOf("ha.test:$port" to pin("A")))
+        assertEquals(ApiError.NoAnswer, why { s.connect() })
+        assertTrue(seen.isEmpty())
+        val t = System.nanoTime()
+        assertEquals(null, why { s.connect() })
+        assertTrue((System.nanoTime() - t) / 1_000_000 < 3_000)
     }
 
     /** One connection of the stand-in's WebSocket: what the app sent, and how it ended. */

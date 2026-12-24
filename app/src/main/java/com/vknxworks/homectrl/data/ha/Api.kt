@@ -13,6 +13,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import com.vknxworks.homectrl.data.net.NetFailure
 import com.vknxworks.homectrl.data.net.Reached
+import com.vknxworks.homectrl.data.net.SilentLast
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.FormBody
@@ -202,15 +203,18 @@ private fun origin(u: HttpUrl) = "${u.scheme}://${u.host}:${u.port}"
 /** Looks server names up (another one in tests). */
 internal var names: okhttp3.Dns = okhttp3.Dns.SYSTEM
 
+private val order = SilentLast { names }
+
 @Volatile private var baseClient: OkHttpClient? = null
 
 /** What all clients share (connections, threads). OkHttp 5 tries a server's IPv6 and IPv4 addresses side by side. */
 private fun base(): OkHttpClient = baseClient ?: synchronized(Tls) {
-    baseClient ?: OkHttpClient.Builder().fastFallback(true).dns(names).build().also { baseClient = it }
+    baseClient ?: OkHttpClient.Builder().fastFallback(true).dns(order).build().also { baseClient = it }
 }
 
 /** The network changed: new requests don't go over connections made on the old one, which may never answer again. */
 fun forgetConnections() {
+    order.forget()
     val old = synchronized(Tls) { baseClient.also { baseClient = null } } ?: return
     // Off the caller's thread: closing an encrypted connection writes to the network.
     kotlin.concurrent.thread(isDaemon = true) { old.connectionPool.evictAll() }
@@ -333,6 +337,8 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             val why = ApiError.from(e).let { if (it is ApiError.Timeout && reached.yes) ApiError.NoAnswer else it }
+            // The next try starts with another of its addresses, if there is one.
+            if (why is ApiError.NoAnswer) reached.addresses.forEach(order::wasSilent)
             if (why.unreachable) troubles[raw] = NetFailure.detail(e, (System.nanoTime() - start) / 1_000_000)
             Result.failure(why)
         }

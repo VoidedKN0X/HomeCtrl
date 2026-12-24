@@ -121,6 +121,8 @@
     <string name="test_message">Les notifications de Home Assistant arrivent sur ce téléphone.</string>
     <string name="service_title">Connecté à Home Assistant</string>
     <string name="service_body">Pour les notifications et capteurs que vous avez activés</string>
+    <string name="service_title_off">Pas de connexion à Home Assistant</string>
+    <string name="service_body_off">Les notifications n\'arrivent pas pour le moment. HomeCtrl continue d\'essayer.</string>
     <string name="try_again">Réessayer</string>
     <string name="notifications">Notifications</string>
     <string name="connecting">Connexion</string>

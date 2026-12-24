@@ -1,8 +1,5 @@
 package com.vknxworks.homectrl.data.net
 
-import okhttp3.Call
-import okhttp3.Connection
-import okhttp3.EventListener
 import java.io.EOFException
 import java.io.IOException
 import java.io.InterruptedIOException
@@ -78,13 +75,4 @@ object NetFailure {
 
     private val SYSTEM = listOf("java.", "javax.", "android.")
     private val CODE = Regex("\\bE(?:CONN(?:REFUSED|RESET|ABORTED)|TIMEDOUT|NETUNREACH|HOSTUNREACH|PIPE|ACCES|PERM|MSGSIZE|NETDOWN|ADDRNOTAVAIL|AI_[A-Z]+)\\b")
-}
-
-/** Whether a call got as far as the server: a time-out after that is an answer that never came, not a wrong address. */
-class Reached : EventListener() {
-    @Volatile var yes = false
-        private set
-
-    override fun secureConnectStart(call: Call) { yes = true }
-    override fun connectionAcquired(call: Call, connection: Connection) { yes = true }
 }

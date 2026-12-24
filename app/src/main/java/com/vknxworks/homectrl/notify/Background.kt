@@ -26,6 +26,7 @@ import com.vknxworks.homectrl.data.crypto.openSealed
 import com.vknxworks.homectrl.data.crypto.sealNew
 import com.vknxworks.homectrl.data.get
 import com.vknxworks.homectrl.data.ha.ApiError
+import com.vknxworks.homectrl.data.ha.BackgroundTrouble
 import com.vknxworks.homectrl.data.ha.Conn
 import com.vknxworks.homectrl.data.ha.Rest
 import com.vknxworks.homectrl.data.ha.User
@@ -38,7 +39,9 @@ import com.vknxworks.homectrl.data.text
 import com.vknxworks.homectrl.data.with
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -131,6 +134,8 @@ class Background(private val c: AppContainer) {
         const val CH_HIGH = "ha_high"
         const val CH_SERVICE = "service"
         const val SERVICE_ID = 1
+        /** A short break (a change of network, a restart of the server) isn't worth a word. */
+        private const val TROUBLE_AFTER_MS = 30_000L
     }
 
     fun channels() {
@@ -438,6 +443,25 @@ class Background(private val c: AppContainer) {
         val intent = Intent(ctx, BackgroundService::class.java)
         if (keepsRunning()) runCatching { ctx.startForegroundService(intent) } else runCatching { ctx.stopService(intent) }
         planSensors()
+        applied.value++
+    }
+
+    private val applied = MutableStateFlow(0)
+    @Volatile private var trouble: BackgroundTrouble? = null
+
+    /** The service's notification says when there is no connection (for longer than a moment), and why. */
+    suspend fun followState() {
+        combine(applied, c.hub.version) { a, v -> a to v }.collectLatest {
+            val all = c.servers.list().filter { it.background && it.signedIn }.mapNotNull { c.hub.conn(it.id)?.status }
+            if (all.isEmpty()) return@collectLatest
+            combine(all) { BackgroundTrouble.of(it.toList()) }.distinctUntilChanged().collectLatest { now ->
+                if (now != null) delay(TROUBLE_AFTER_MS)
+                if (now != trouble) {
+                    trouble = now
+                    ctx.getSystemService(NotificationManager::class.java).notify(SERVICE_ID, serviceNotification())
+                }
+            }
+        }
     }
 
     /** Sends a test notification to this phone through Home Assistant's notify service. */
@@ -460,8 +484,14 @@ class Background(private val c: AppContainer) {
     /** The service's own notification. */
     fun serviceNotification(): Notification = Notification.Builder(ctx, CH_SERVICE)
         .setSmallIcon(R.drawable.ic_notification)
-        .setContentTitle(ctx.getString(R.string.service_title))
-        .setContentText(ctx.getString(R.string.service_body))
+        .setContentTitle(ctx.getString(if (trouble == null) R.string.service_title else R.string.service_title_off))
+        .setContentText(ctx.getString(when (trouble) {
+            null -> R.string.service_body
+            BackgroundTrouble.NO_CONNECTION -> R.string.service_body_off
+            BackgroundTrouble.LOCKED -> R.string.err_locked
+            BackgroundTrouble.SIGNED_OUT -> R.string.err_signed_out
+        }))
+        .setOnlyAlertOnce(true)
         .setOngoing(true)
         .setShowWhen(false)
         .setCategory(Notification.CATEGORY_SERVICE)
@@ -476,9 +506,17 @@ class Background(private val c: AppContainer) {
 class BackgroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
+    private var following: Job? = null
+
     override fun onCreate() {
         super.onCreate()
         goForeground()
+        following = container.appScope.launch { container.background.followState() }
+    }
+
+    override fun onDestroy() {
+        following?.cancel()
+        super.onDestroy()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

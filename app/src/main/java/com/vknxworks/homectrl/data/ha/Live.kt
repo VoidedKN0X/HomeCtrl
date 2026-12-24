@@ -101,6 +101,22 @@ sealed class Status {
     data object Locked : Status()
 }
 
+/** Why the background connections aren't all there, for the service's notification: what needs the person first. */
+enum class BackgroundTrouble {
+    SIGNED_OUT, LOCKED, NO_CONNECTION;
+
+    companion object {
+        fun of(all: List<Status>): BackgroundTrouble? = all.mapNotNull {
+            when (it) {
+                Status.Connected -> null
+                Status.SignedOut -> SIGNED_OUT
+                Status.Locked -> LOCKED
+                Status.Connecting, is Status.Offline -> NO_CONNECTION
+            }
+        }.minOrNull()
+    }
+}
+
 /** What changed, for whoever follows a connection. */
 sealed class Change {
     /** A dashboard was changed in Home Assistant (its url_path; null = the default one). */
