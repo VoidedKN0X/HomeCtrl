@@ -830,6 +830,11 @@ class WebHost(private val c: AppContainer) {
                 WebRules.Main.BROWSER, WebRules.Main.APP -> {
                     // Only what you tapped leaves HomeCtrl; a page can't send you to a website by itself.
                     if (request.hasGesture() || !request.isRedirect) openOutside(url)
+                    // The server's own page answers with a redirect to somewhere else (a sign-in page in front of it):
+                    // nothing would ever be drawn, so that is said.
+                    else if (state.value is ShellState.Loading && !committed) view.post {
+                        if (web === view && state.value is ShellState.Loading) giveUp(errorText(ApiError.RedirectRefused(request.url.host.orEmpty())), null)
+                    }
                     true
                 }
                 WebRules.Main.CALLBACK, WebRules.Main.BLOCKED -> true
