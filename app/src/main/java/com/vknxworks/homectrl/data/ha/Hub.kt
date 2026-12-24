@@ -96,7 +96,9 @@ class Hub(private val store: ServerStore, private val scope: CoroutineScope, pri
 
     /** The network changed: every connection looks for its address again. */
     fun networkChanged() {
-        for (c in conns.values) if (!c.connected || c.session?.onLocal == false) c.reconnect()
+        for (s in sessions.values) s.resetBase()
+        // Also the ones that look connected: what was opened on the other network may never answer again.
+        for (c in conns.values) if (c.running) c.reconnect()
     }
 
     /** Android lets HomeCtrl use the network again: connections that dropped meanwhile try again now. */

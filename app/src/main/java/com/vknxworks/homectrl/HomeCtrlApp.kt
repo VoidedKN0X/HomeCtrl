@@ -31,9 +31,14 @@ class HomeCtrlApp : Application() {
                 }
             }
         }
-        // Another network (home Wi-Fi, mobile data): Home Assistant's page moves to the address that answers there.
+        // Another network (home Wi-Fi, mobile data, a VPN on or off): nothing goes over the old one's connections any
+        // more, and Home Assistant's page moves to the address that answers there.
         container.appScope.launch {
-            com.vknxworks.homectrl.ui.Net.network.drop(1).collect { container.web.networkChanged() }
+            com.vknxworks.homectrl.ui.Net.onChange {
+                com.vknxworks.homectrl.data.ha.forgetConnections()
+                container.hub.networkChanged()
+                container.web.networkChanged()
+            }
         }
         // Background work (notifications, sensors) starts once the saved settings are read.
         container.appScope.launch {

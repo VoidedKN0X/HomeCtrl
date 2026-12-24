@@ -48,10 +48,12 @@ import com.vknxworks.homectrl.data.ha.Tr
 import com.vknxworks.homectrl.data.ha.WebRules
 import com.vknxworks.homectrl.data.ha.await
 import com.vknxworks.homectrl.data.ha.httpClient
+import com.vknxworks.homectrl.data.net.NetFailure
 import com.vknxworks.homectrl.data.str
 import com.vknxworks.homectrl.ui.errorText
 import com.vknxworks.homectrl.ui.lock.AppLock
 import com.vknxworks.homectrl.ui.toast
+import com.vknxworks.homectrl.ui.withVpn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -71,7 +73,7 @@ sealed class ShellState {
     /** The page is drawn and connected. */
     data object Ready : ShellState()
     /** Nothing to show: why, whether signing in again is what helps, and the address that was asked. */
-    data class Failed(val text: String, val signedOut: Boolean = false, val address: String? = null) : ShellState()
+    data class Failed(val text: String, val signedOut: Boolean = false, val address: String? = null, val detail: String? = null) : ShellState()
 }
 
 /** The colours Home Assistant's page uses right now: the bar at the top, the page behind the cards, and its accent. */
@@ -143,6 +145,14 @@ class WebHost(private val c: AppContainer) {
     /** The last error answer to a request for a whole page; it only counts when that page is the one shown. */
     private var failure: WebRules.HttpFailure? = null
     private var failureText = ""
+    private var failureDetail: String? = null
+    /** HomeCtrl's own check of the only address failed (why, and in technical terms); the page still tries. */
+    private var checkFailed: Pair<String, String?>? = null
+    private var deadlineJob: Job? = null
+    /** The page's first bytes arrived. */
+    private var committed = false
+    private var retried = false
+    private var loadedAt = 0L
     private val prefs by lazy { c.context.getSharedPreferences("shell", Context.MODE_PRIVATE) }
 
     /** A details dialog HomeCtrl opened by script (a notification's entity): Back closes it. */
@@ -173,6 +183,11 @@ class WebHost(private val c: AppContainer) {
     private fun load(s: Server, fresh: Boolean) {
         loadJob?.cancel()
         readyJob?.cancel()
+        deadlineJob?.cancel()
+        checkFailed = null
+        committed = false
+        retried = false
+        loadedAt = android.os.SystemClock.elapsedRealtime()
         if (fresh || serverId != s.id) {
             destroyWeb()
             look.value = savedLook(s.id)
@@ -192,7 +207,7 @@ class WebHost(private val c: AppContainer) {
         // The address that worked last time loads at once; both addresses are asked meanwhile, and the page
         // moves when that one no longer answers. (The sign-in is checked when the page asks for its token.)
         val urls = s.urls()
-        val last = prefs.getString("base_${s.id}", null)?.takeIf { it in urls }
+        val last = prefs.getString("base_${s.id}", null)?.takeIf { it in urls } ?: urls.singleOrNull()
         if (last != null) {
             base = last
             onLocal.value = last == s.internalUrl.trim().trimEnd('/')
@@ -209,12 +224,20 @@ class WebHost(private val c: AppContainer) {
                 session.connectQuickly().toString().trimEnd('/')
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
+                val detail = session.trouble()
+                if (WebRules.pageDecides(urls.size, ApiError.from(e))) {
+                    if (web === w && state.value is ShellState.Loading) {
+                        checkFailed = errorText(e) to detail
+                        pageDeadline(w)
+                    }
+                    return@launch
+                }
                 // Neither address answers.
                 if (web === w) {
                     w.stopLoading()
                     w.loadUrl("about:blank")
                 }
-                state.value = ShellState.Failed(errorText(e), address = s.urls().joinToString("\n"))
+                state.value = ShellState.Failed(errorText(e), address = s.urls().joinToString("\n"), detail = detail)
                 return@launch
             }
             if (web !== w) return@launch
@@ -484,6 +507,7 @@ class WebHost(private val c: AppContainer) {
         readyJob?.cancel()
         if (state.value is ShellState.Loading) {
             state.value = ShellState.Ready
+            checkFailed = null
             // Tells Android the app is usable now (its "fully drawn" time is what start-up is measured by).
             if (!timed) {
                 timed = true
@@ -520,7 +544,8 @@ class WebHost(private val c: AppContainer) {
             val session = c.hub.session(id)
             try {
                 // The address is settled first (a refresh goes to it); unsealing the sign-in stays off the main thread.
-                loadJob?.join()
+                // (Nothing to settle with one encrypted address: the page doesn't wait there for a check that may hang.)
+                if (!(base.orEmpty().startsWith("https://") && serverId?.let { c.servers.get(it) }?.urls()?.size == 1)) loadJob?.join()
                 val (token, secs) = withContext(Dispatchers.Default) { session?.tokenForPage(force) } ?: throw ApiError.SignedOut
                 run(WebRules.tokenJs(token, secs))
             } catch (e: Exception) {
@@ -670,7 +695,10 @@ class WebHost(private val c: AppContainer) {
     /** The network changed: a page that failed loads again, and a page on the remote address looks for the local one. */
     fun networkChanged() = main {
         val s = serverId?.let { c.servers.get(it) } ?: return@main
-        if (state.value is ShellState.Failed && !(state.value as ShellState.Failed).signedOut) {
+        c.hub.session(s.id)?.resetBase()
+        val now = state.value
+        // (Also a page that is still trying after the check failed on the old network.)
+        if ((now is ShellState.Failed && !now.signedOut) || (now is ShellState.Loading && checkFailed != null)) {
             if (host != null) load(s, fresh = false)
             return@main
         }
@@ -814,13 +842,14 @@ class WebHost(private val c: AppContainer) {
             if (error.errorCode == ERROR_UNKNOWN && state.value is ShellState.Ready) return
             // (As for an error answer below: only when it is the page itself that got no answer.)
             if (WebRules.speculative(request.requestHeaders)) return
-            failureText = Tr.t(when (error.errorCode) {
+            failureDetail = "WebView ${NET_ERROR.find(error.description ?: "")?.value ?: error.errorCode} · ${sinceLoad()}"
+            failureText = withVpn(Tr.t(when (error.errorCode) {
                 ERROR_HOST_LOOKUP -> R.string.err_unknown_host
                 ERROR_CONNECT -> R.string.err_refused
                 ERROR_TIMEOUT -> R.string.err_timeout
                 ERROR_FAILED_SSL_HANDSHAKE -> R.string.err_untrusted
                 else -> R.string.err_network
-            })
+            }), error.errorCode != ERROR_FAILED_SSL_HANDSHAKE)
             failure = WebRules.HttpFailure(request.url.toString(), WebRules.NO_ANSWER, android.os.SystemClock.elapsedRealtime())
             if (pageLoading) checkFailure(view.url)
         }
@@ -832,6 +861,7 @@ class WebHost(private val c: AppContainer) {
             // answers 503 to exactly those requests): that one is never shown, so it must never take the page away.
             if (!request.isForMainFrame) return
             if (WebRules.speculative(request.requestHeaders)) return
+            failureDetail = null
             failure = WebRules.HttpFailure(request.url.toString(), errorResponse.statusCode, android.os.SystemClock.elapsedRealtime())
             if (pageLoading) checkFailure(view.url)
         }
@@ -844,6 +874,7 @@ class WebHost(private val c: AppContainer) {
         }
 
         override fun onPageCommitVisible(view: WebView, url: String?) {
+            if (WebRules.origin(url.orEmpty()) in origins) committed = true
             checkFailure(url)
         }
 
@@ -891,16 +922,47 @@ class WebHost(private val c: AppContainer) {
         if (WebRules.origin(first) != null) openOutside(first)
     }
 
+    /** The check of the only address failed: the page gets a while longer, then the check's reason is shown. */
+    private fun pageDeadline(w: WebView) {
+        deadlineJob?.cancel()
+        deadlineJob = c.appScope.launch(Dispatchers.Main) {
+            delay(PAGE_START_MS)
+            if (committed) delay(PAGE_DRAW_MS)
+            val (text, detail) = checkFailed ?: return@launch
+            if (web === w && state.value is ShellState.Loading) giveUp(text, listOfNotNull(detail, "WebView · ${sinceLoad()}").joinToString(" / "))
+        }
+    }
+
+    private fun sinceLoad() = NetFailure.seconds(android.os.SystemClock.elapsedRealtime() - loadedAt)
+
+    private fun giveUp(text: String, detail: String?) {
+        web?.stopLoading()
+        web?.loadUrl("about:blank")
+        state.value = ShellState.Failed(text, address = base, detail = detail)
+    }
+
     /** The address in use stopped answering: the other one is tried before saying so. */
     private fun retryOtherAddress(text: String) {
         val id = serverId ?: return
+        val page = failureDetail
         web?.stopLoading()
         loadJob?.cancel()
+        deadlineJob?.cancel()
+        checkFailed?.let { (why, detail) ->
+            // There is no other one, and HomeCtrl couldn't reach this one either a moment ago.
+            checkFailed = null
+            giveUp(why, listOfNotNull(detail, page).joinToString(" / "))
+            return
+        }
         loadJob = c.appScope.launch(Dispatchers.Main) {
             val session = c.hub.session(id)
             session?.resetBase()
-            val now = runCatching { session?.connectQuickly()?.toString()?.trimEnd('/') }.getOrNull()
-            if (now != null && now != base) {
+            val check = runCatching { session?.connectQuickly()?.toString()?.trimEnd('/') }
+            val now = check.getOrNull()
+            // The only address answers after all (the network changed while the page was loading): once more.
+            val again = now != null && now == base && !retried && page != null && state.value is ShellState.Loading
+            if (again) retried = true
+            if (now != null && (now != base || again)) {
                 base = now
                 prefs.edit().putString("base_$id", now).apply()
                 onLocal.value = session?.onLocal == true
@@ -908,7 +970,9 @@ class WebHost(private val c: AppContainer) {
                 web?.loadUrl("$now/?external_auth=1")
             } else {
                 web?.loadUrl("about:blank")
-                state.value = ShellState.Failed(text, address = base ?: now)
+                // The page only says that it got no answer; the check knows why.
+                val why = check.exceptionOrNull()?.takeIf { page != null && ApiError.from(it).unreachable }?.let(::errorText)
+                state.value = ShellState.Failed(why ?: text, address = base ?: now, detail = listOfNotNull(session?.trouble(), page).joinToString(" / ").ifEmpty { null })
             }
         }
     }
@@ -978,6 +1042,11 @@ class WebHost(private val c: AppContainer) {
     }
 
     companion object {
+        /** After HomeCtrl's own check gave up: how long the page may take to start, and then to be drawn. */
+        private const val PAGE_START_MS = 15_000L
+        private const val PAGE_DRAW_MS = 45_000L
+        private val NET_ERROR = Regex("ERR_[A-Z_]+")
+
         private const val FREEZE_AFTER_MS = 15_000L
 
         /** Other web views of HomeCtrl (the sign-in page) that need the timers running. */

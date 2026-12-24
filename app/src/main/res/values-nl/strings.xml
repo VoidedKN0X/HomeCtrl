@@ -97,6 +97,11 @@
     <string name="err_timeout">De server deed er te lang over om te antwoorden.</string>
     <string name="err_tls">Beveiligde verbinding mislukt: %1$s</string>
     <string name="err_network">Netwerkfout</string>
+    <string name="err_no_answer">De server is bereikt, maar het antwoord kwam niet aan.</string>
+    <string name="err_closed">De verbinding werd gesloten voordat er een antwoord kwam. Dat deed de server, of iets ervoor.</string>
+    <string name="err_no_route">Het netwerk van deze telefoon heeft nu geen weg naar het adres van de server.</string>
+    <string name="err_interrupted">Het netwerk veranderde terwijl HomeCtrl op een antwoord wachtte. Probeer het opnieuw.</string>
+    <string name="err_vpn">Er staat een VPN aan en die kan dit veroorzaken: probeer het zonder, of kijk de instellingen ervan na (exit node, IPv6, toegestane apps).</string>
     <string name="err_too_large">De server stuurde een onverwacht groot antwoord, dus HomeCtrl heeft het niet gelezen.</string>
     <string name="err_redirect">Geweigerd om dit verzoek door te sturen naar een andere server (%1$s).</string>
     <string name="err_locked">HomeCtrl is vergrendeld. Ontgrendel het en probeer opnieuw.</string>

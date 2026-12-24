@@ -20,6 +20,14 @@ fun toast(context: Context, text: String) {
 /** An error in words. */
 fun errorText(e: Throwable): String {
     if (Net.isBlockedFailure(e)) return Tr.t(R.string.err_net_blocked)
+    return withVpn(plainText(e), ApiError.from(e).unreachable)
+}
+
+/** With a VPN on, a server that can't be reached may well be the VPN's doing: said with the failure. */
+fun withVpn(text: String, unreachable: Boolean = true): String =
+    if (unreachable && Net.vpn.value) text + " " + Tr.t(R.string.err_vpn) else text
+
+private fun plainText(e: Throwable): String {
     val a = ApiError.from(e)
     return when (a) {
         is ApiError.Status -> when (a.code) {
@@ -39,6 +47,10 @@ fun errorText(e: Throwable): String {
         ApiError.Timeout -> Tr.t(R.string.err_timeout)
         is ApiError.Tls -> Tr.f(R.string.err_tls, a.reason)
         ApiError.Network -> Tr.t(R.string.err_network)
+        ApiError.NoAnswer -> Tr.t(R.string.err_no_answer)
+        ApiError.Closed -> Tr.t(R.string.err_closed)
+        ApiError.NoRoute -> Tr.t(R.string.err_no_route)
+        ApiError.Interrupted -> Tr.t(R.string.err_interrupted)
         ApiError.TooLarge -> Tr.t(R.string.err_too_large)
         is ApiError.RedirectRefused -> Tr.f(R.string.err_redirect, a.host)
         ApiError.Locked -> Tr.t(R.string.err_locked)

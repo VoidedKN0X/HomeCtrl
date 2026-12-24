@@ -268,6 +268,8 @@ private fun FailedPage(f: ShellState.Failed, server: Server) {
             Text(f.text, style = MaterialTheme.typography.bodyLarge, color = CtrlColors.Muted, textAlign = TextAlign.Center)
             // Which address was asked: the server's name alone doesn't say whether it was the local or the remote one.
             Text(f.address?.takeIf { !f.signedOut } ?: server.title(), style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted, textAlign = TextAlign.Center)
+            // For a screenshot: the kind of failure and the time it took.
+            f.detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, textAlign = TextAlign.Center) }
             Spacer(Modifier.size(6.dp))
             if (f.signedOut) CtrlButton(stringResource(R.string.sign_in_again), onClick = { nav.navigate(SignInRoute(server.id)) }, modifier = Modifier.fillMaxWidth())
             else CtrlButton(stringResource(R.string.try_again), onClick = { c.web.reload() }, modifier = Modifier.fillMaxWidth())

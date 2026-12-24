@@ -137,6 +137,13 @@ object WebRules {
         return failure.status == NO_ANSWER || failure.status >= 500 || (!ready && failure.status >= 400)
     }
 
+    /**
+     * HomeCtrl's own check of the only address failed with [e]: whether the page may go on trying. The web view
+     * connects in its own way and may get there all the same, so its result counts, not the check's. Not when the
+     * check says this isn't Home Assistant or its certificate isn't the trusted one.
+     */
+    fun pageDecides(addresses: Int, e: ApiError): Boolean = addresses == 1 && (e.unreachable || (e is ApiError.Status && e.code >= 500))
+
     // ------------------------------------------------------------ messages
 
     const val SET_TOKEN = "externalAuthSetToken"

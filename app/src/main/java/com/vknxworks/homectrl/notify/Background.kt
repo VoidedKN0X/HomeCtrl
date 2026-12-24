@@ -12,8 +12,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
-import android.net.ConnectivityManager
-import android.net.Network
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
@@ -476,26 +474,11 @@ class Background(private val c: AppContainer) {
  * server ("Run in the background"). Reconnects at once when the phone gets a network back.
  */
 class BackgroundService : Service() {
-    private var cb: ConnectivityManager.NetworkCallback? = null
-
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         goForeground()
-        val cm = getSystemService(ConnectivityManager::class.java)
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            @Volatile private var last: Network? = null
-            override fun onAvailable(network: Network) {
-                val before = last
-                last = network
-                if (before != null && before != network) container.hub.networkChanged()
-            }
-        }
-        runCatching {
-            cm?.registerDefaultNetworkCallback(callback)
-            cb = callback
-        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -510,10 +493,6 @@ class BackgroundService : Service() {
             .onFailure { stopSelf() }
     }
 
-    override fun onDestroy() {
-        cb?.let { runCatching { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(it) } }
-        super.onDestroy()
-    }
 }
 
 /** After the phone restarts: the background connections are set up again when they're turned on. */

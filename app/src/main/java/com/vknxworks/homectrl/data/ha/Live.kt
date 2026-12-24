@@ -165,6 +165,9 @@ class Conn(val serverId: String, private val sessions: (String) -> Session?, pri
         entitySub = null
     }
 
+    /** Started and not stopped (connected, or trying to be). */
+    val running: Boolean get() = job != null
+
     /** Starts over at once (after a network change, or a dead connection). */
     fun reconnect() {
         session?.resetBase()

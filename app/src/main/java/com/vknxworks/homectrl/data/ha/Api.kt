@@ -11,6 +11,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import com.vknxworks.homectrl.data.net.NetFailure
+import com.vknxworks.homectrl.data.net.Reached
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.FormBody
@@ -23,10 +25,6 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import java.io.IOException
-import java.net.ConnectException
-import java.net.InetSocketAddress
-import java.net.SocketTimeoutException
-import java.net.UnknownHostException
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.cert.CertificateException
@@ -36,7 +34,6 @@ import javax.net.ssl.HostnameVerifier
 import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLException
-import javax.net.ssl.SSLSocket
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 import kotlin.coroutines.resumeWithException
@@ -67,6 +64,14 @@ sealed class ApiError : Exception() {
     data object Timeout : ApiError()
     data class Tls(val reason: String) : ApiError()
     data object Network : ApiError()
+    /** The server was reached, but its answer didn't arrive in time. */
+    data object NoAnswer : ApiError()
+    /** The connection was made and then closed or cut off without an answer (by the server, or something on the way). */
+    data object Closed : ApiError()
+    /** The phone's network (or a VPN) knows no way to the address. */
+    data object NoRoute : ApiError()
+    /** The network changed while the answer was on its way. */
+    data object Interrupted : ApiError()
     data object TooLarge : ApiError()
     data class RedirectRefused(val host: String) : ApiError()
     data object Locked : ApiError()
@@ -77,7 +82,8 @@ sealed class ApiError : Exception() {
     data class Ha(val code: String, val text: String) : ApiError()
 
     /** Worth trying the other address (the server can't be reached on this one). */
-    val unreachable: Boolean get() = this is UnknownHost || this is Refused || this is Timeout || this is Network
+    val unreachable: Boolean get() = this is UnknownHost || this is Refused || this is Timeout || this is Network ||
+        this is NoAnswer || this is Closed || this is NoRoute || this is Interrupted
 
     companion object {
         fun from(e: Throwable): ApiError {
@@ -91,10 +97,16 @@ sealed class ApiError : Exception() {
                     is RedirectException -> return RedirectRefused(c.host)
                     is CertificateException -> return UntrustedCertificate
                     is javax.net.ssl.SSLPeerUnverifiedException -> return UntrustedCertificate
-                    is UnknownHostException -> return UnknownHost
-                    is ConnectException -> return Refused
-                    is SocketTimeoutException -> return Timeout
                     is TooLargeException -> return TooLarge
+                }
+                when (NetFailure.kind(c)) {
+                    NetFailure.Kind.UNKNOWN_HOST -> return UnknownHost
+                    NetFailure.Kind.REFUSED -> return Refused
+                    NetFailure.Kind.TIMEOUT -> return Timeout
+                    NetFailure.Kind.NO_ROUTE -> return NoRoute
+                    NetFailure.Kind.CLOSED -> return Closed
+                    NetFailure.Kind.INTERRUPTED -> return Interrupted
+                    null -> Unit
                 }
                 if (c is SSLException && c.cause == null) {
                     val m = c.message.orEmpty()
@@ -169,14 +181,13 @@ object Tls {
         }
         val ctx = SSLContext.getInstance("TLS")
         ctx.init(null, arrayOf(capture), null)
-        val raw = java.net.Socket()
+        // Through OkHttp, which tries the server's addresses side by side; the certificate is refused before anything is asked.
+        val client = OkHttpClient.Builder().dns(names).sslSocketFactory(ctx.socketFactory, capture)
+            .connectTimeout(10, TimeUnit.SECONDS).callTimeout(15, TimeUnit.SECONDS).followRedirects(false).build()
         try {
-            raw.connect(InetSocketAddress(u.host, u.port), 10_000)
-            raw.soTimeout = 10_000
-            val s = ctx.socketFactory.createSocket(raw, u.host, u.port, true) as SSLSocket
-            try { s.startHandshake() } catch (e: Exception) { if (chain == null) throw e } finally { runCatching { s.close() } }
-        } finally {
-            runCatching { raw.close() }
+            client.newCall(Request.Builder().url(u).head().build()).execute().close()
+        } catch (e: IOException) {
+            if (chain == null) throw e
         }
         val leaf = chain?.firstOrNull() ?: throw CertificateException("no certificate")
         return CertInfo(u.host, leaf.subjectX500Principal.name, sha256(leaf.encoded))
@@ -188,13 +199,28 @@ fun pinKey(u: HttpUrl): String = "${u.host}:${u.port}"
 
 private fun origin(u: HttpUrl) = "${u.scheme}://${u.host}:${u.port}"
 
-private val baseClient: OkHttpClient by lazy { OkHttpClient.Builder().build() }
+/** Looks server names up (another one in tests). */
+internal var names: okhttp3.Dns = okhttp3.Dns.SYSTEM
+
+@Volatile private var baseClient: OkHttpClient? = null
+
+/** What all clients share (connections, threads). OkHttp 5 tries a server's IPv6 and IPv4 addresses side by side. */
+private fun base(): OkHttpClient = baseClient ?: synchronized(Tls) {
+    baseClient ?: OkHttpClient.Builder().fastFallback(true).dns(names).build().also { baseClient = it }
+}
+
+/** The network changed: new requests don't go over connections made on the old one, which may never answer again. */
+fun forgetConnections() {
+    val old = synchronized(Tls) { baseClient.also { baseClient = null } } ?: return
+    // Off the caller's thread: closing an encrypted connection writes to the network.
+    kotlin.concurrent.thread(isDaemon = true) { old.connectionPool.evictAll() }
+}
 
 /** A client trusting [pin] too, refusing redirects to another server, with [readTimeout] seconds (0: none). */
 fun httpClient(pin: String?, readTimeout: Long = 30): OkHttpClient {
     val tm = Tls.Pinned(pin)
     val ctx = SSLContext.getInstance("TLS").apply { init(null, arrayOf(tm), null) }
-    return baseClient.newBuilder()
+    return base().newBuilder()
         .sslSocketFactory(ctx.socketFactory, tm)
         .hostnameVerifier(Tls.hostnames(pin))
         .connectTimeout(10, TimeUnit.SECONDS)
@@ -261,6 +287,11 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
     /** The same server settings (addresses, pins, secret): the session can be kept. */
     fun same(s: Server) = s.urls() == server.urls() && s.pins == server.pins && s.secret == server.secret
 
+    private val troubles = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** Why each address didn't answer the last time, in technical terms and without naming it; null when none failed. */
+    fun trouble(): String? = server.urls().mapNotNull { troubles[it] }.joinToString(" / ").ifEmpty { null }
+
     val currentBase: HttpUrl? get() = base?.first
 
     /** Whether the address in use is the local one. */
@@ -283,7 +314,10 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
     private suspend fun probe(raw: String, wait: Long): Result<Triple<HttpUrl, OkHttpClient, OkHttpClient>> {
         val u = (raw.trimEnd('/') + "/").toHttpUrlOrNull() ?: return Result.failure(ApiError.NoAddress)
         val pin = pinFor(u)
-        val probe = httpClient(pin, wait).newBuilder().callTimeout(wait, TimeUnit.SECONDS).build()
+        val reached = Reached()
+        val probe = httpClient(pin, wait).newBuilder().callTimeout(wait, TimeUnit.SECONDS).eventListener(reached).build()
+        val start = System.nanoTime()
+        troubles.remove(raw)
         return try {
             // /auth/providers needs no token and only Home Assistant answers it like this.
             // The answer is read there too: its text may still be on its way, and Android refuses to wait for the network on the main thread.
@@ -298,7 +332,9 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
             }
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
-            Result.failure(ApiError.from(e))
+            val why = ApiError.from(e).let { if (it is ApiError.Timeout && reached.yes) ApiError.NoAnswer else it }
+            if (why.unreachable) troubles[raw] = NetFailure.detail(e, (System.nanoTime() - start) / 1_000_000)
+            Result.failure(why)
         }
     }
 

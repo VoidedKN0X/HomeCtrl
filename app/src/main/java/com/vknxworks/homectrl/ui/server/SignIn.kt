@@ -176,16 +176,26 @@ fun SignInScreen(existing: String?) {
         return (old ?: Server(id = UUID.randomUUID().toString(), sensorIntervalMin = 15)).copy(internalUrl = ln.orEmpty(), externalUrl = rn.orEmpty())
     }
 
+    // Why the server wasn't found, in technical terms: a small line for a screenshot.
+    var trouble: String? = null
+    fun failed(e: Exception) {
+        PendingSignIn.message.value = listOfNotNull(errorText(e), trouble).joinToString("\n") to true
+    }
+
     /** Finds the server, asking to trust its certificate when needed. */
     suspend fun reach(d0: Server): Pair<Session, Server> {
         var d = d0
+        trouble = null
         repeat(3) {
             val s = Session(d, null, null)
             try {
                 s.connect()
                 return s to d
             } catch (e: ApiError) {
-                if (e !is ApiError.UntrustedCertificate && e !is ApiError.PinMismatch) throw e
+                if (e !is ApiError.UntrustedCertificate && e !is ApiError.PinMismatch) {
+                    trouble = s.trouble()
+                    throw e
+                }
                 var asked = false
                 for (u in d.urls().filter { it.startsWith("https://") }) {
                     val info = runCatching { withContext(Dispatchers.IO) { Tls.fetchCert(u) } }.getOrNull() ?: continue
@@ -221,7 +231,7 @@ fun SignInScreen(existing: String?) {
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 PendingSignIn.busy.value = false
-                PendingSignIn.message.value = errorText(e) to true
+                failed(e)
             }
         }
     }
@@ -236,7 +246,7 @@ fun SignInScreen(existing: String?) {
                 finish(dd, Rest.exchangeCode(Session(dd, null, null), code, WebRules.CLIENT_ID))
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                PendingSignIn.message.value = errorText(e) to true
+                failed(e)
             } finally {
                 PendingSignIn.busy.value = false
             }
@@ -257,7 +267,7 @@ fun SignInScreen(existing: String?) {
                 finish(reached.copy(auth = "token", clientId = ""), Tokens(token.trim(), "", 0))
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                PendingSignIn.message.value = errorText(e) to true
+                failed(e)
             } finally {
                 PendingSignIn.busy.value = false
             }

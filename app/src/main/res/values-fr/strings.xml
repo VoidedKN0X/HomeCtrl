@@ -101,6 +101,11 @@
     <string name="err_timeout">Le serveur a mis trop de temps à répondre.</string>
     <string name="err_tls">Échec de la connexion sécurisée : %1$s</string>
     <string name="err_network">Erreur réseau</string>
+    <string name="err_no_answer">Le serveur a été joint, mais sa réponse n\'est pas arrivée.</string>
+    <string name="err_closed">La connexion a été fermée avant l\'arrivée d\'une réponse, par le serveur ou par quelque chose devant lui.</string>
+    <string name="err_no_route">Le réseau de ce téléphone n\'a pas de chemin vers l\'adresse du serveur pour le moment.</string>
+    <string name="err_interrupted">Le réseau a changé pendant que HomeCtrl attendait une réponse. Réessayez.</string>
+    <string name="err_vpn">Un VPN est actif et peut en être la cause : essayez sans lui, ou vérifiez ses réglages (nœud de sortie, IPv6, applications autorisées).</string>
     <string name="err_too_large">Le serveur a envoyé une réponse étonnamment volumineuse, HomeCtrl ne l\'a donc pas lue.</string>
     <string name="err_redirect">Envoi de cette requête vers un autre serveur refusé (%1$s).</string>
     <string name="err_locked">HomeCtrl est verrouillée. Déverrouillez-la et réessayez.</string>

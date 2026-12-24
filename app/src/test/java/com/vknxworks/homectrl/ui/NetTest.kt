@@ -3,6 +3,7 @@ package com.vknxworks.homectrl.ui
 import com.vknxworks.homectrl.data.ha.ApiError
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import org.junit.After
@@ -18,6 +19,37 @@ class NetTest {
         Net.resumed.value = false
         Net.blocked.value = false
         Net.online.value = true
+        Net.vpn.value = false
+        Net.way.value = ""
+    }
+
+    @Test
+    fun tellsWhenTheNetworkChanged() = runBlocking {
+        var changes = 0
+        val job = launch { Net.onChange(settleMs = 20) { changes++ } }
+        suspend fun after(n: Int) { delay(120); assertEquals(n, changes) }
+        // The first network isn't a change; its routes come a moment later.
+        Net.available(1)
+        after(0)
+        // A VPN is turned on: Android tells of it first and of the old one's end after that.
+        Net.available(2)
+        Net.vpn.value = true
+        Net.routes(2, "0.0.0.0/0")
+        Net.lost(1)
+        after(1)
+        assertTrue(Net.vpn.value && Net.online.value)
+        // The same routes again: nothing changed. An exit node: other routes on the same network.
+        Net.routes(2, "0.0.0.0/0")
+        after(1)
+        Net.routes(2, "0.0.0.0/0 ::/0")
+        after(2)
+        // Gone and back on the same network.
+        Net.lost(2)
+        assertFalse(Net.vpn.value || Net.online.value)
+        after(2)
+        Net.available(2)
+        after(3)
+        job.cancel()
     }
 
     @Test

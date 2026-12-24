@@ -2,10 +2,13 @@ package com.vknxworks.homectrl.ui
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import com.vknxworks.homectrl.data.ha.ApiError
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -28,7 +31,51 @@ object Net {
     /** The network in use (its handle): changes when the phone moves between Wi-Fi and mobile data, or to another Wi-Fi. */
     val network = MutableStateFlow(0L)
 
+    /** A VPN is in use: said with a failure, because it may be what keeps the connection from working. */
+    val vpn = MutableStateFlow(false)
+
+    /** The network in use and, for a VPN, where it sends what (it can change its routes and stay the same network); "" without one. */
+    val way = MutableStateFlow("")
+
     private var cm: ConnectivityManager? = null
+
+    internal fun available(handle: Long) {
+        network.value = handle
+        way.value = "$handle"
+        vpn.value = false
+        online.value = true
+    }
+
+    /** (Android can tell of the new network first: the old one's end then changes nothing.) */
+    internal fun lost(handle: Long) {
+        if (handle != network.value) return
+        online.value = false
+        blocked.value = false
+        vpn.value = false
+        way.value = ""
+    }
+
+    internal fun routes(handle: Long, text: String) {
+        if (handle == network.value && vpn.value) way.value = "$handle $text"
+    }
+
+    /** Calls [changed] when the phone moved to another network, turned a VPN on or off, or got its network back. */
+    suspend fun onChange(settleMs: Long = 400, changed: () -> Unit) {
+        var before = ""
+        var gone = false
+        // A moment later: a VPN that is turned on tells its routes in a few steps.
+        way.collectLatest { now ->
+            if (now.isEmpty()) {
+                gone = true
+                return@collectLatest
+            }
+            delay(settleMs)
+            val other = before.isNotEmpty() && (gone || now != before)
+            before = now
+            gone = false
+            if (other) changed()
+        }
+    }
 
     fun start(context: Context) {
         val c = context.getSystemService(ConnectivityManager::class.java) ?: return
@@ -36,13 +83,15 @@ object Net {
         runCatching {
             c.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {
-                    this@Net.network.value = network.networkHandle
-                    online.value = true
+                    available(network.networkHandle)
                 }
 
                 override fun onLost(network: Network) {
-                    online.value = false
-                    blocked.value = false
+                    lost(network.networkHandle)
+                }
+
+                override fun onLinkPropertiesChanged(network: Network, link: LinkProperties) {
+                    routes(network.networkHandle, "${link.routes.map { it.toString() }.sorted()} ${link.dnsServers}")
                 }
 
                 override fun onBlockedStatusChanged(network: Network, isBlocked: Boolean) {
@@ -51,6 +100,7 @@ object Net {
 
                 override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
                     online.value = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    vpn.value = caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
                 }
             })
         }
