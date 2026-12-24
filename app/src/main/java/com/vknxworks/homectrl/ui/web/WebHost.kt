@@ -151,6 +151,8 @@ class WebHost(private val c: AppContainer) {
     private var deadlineJob: Job? = null
     /** The page's first bytes arrived. */
     private var committed = false
+    /** This load got no answer: what the web view shows and finishes now is its own error page. */
+    private var noPage = false
     private var retried = false
     /** The address where Home Assistant answered HomeCtrl's own check, for this load and this network. */
     private var passed: String? = null
@@ -192,6 +194,7 @@ class WebHost(private val c: AppContainer) {
         passed = null
         checkFailed = null
         committed = false
+        noPage = false
         retried = false
         loadedAt = android.os.SystemClock.elapsedRealtime()
         if (fresh || serverId != s.id) {
@@ -870,6 +873,7 @@ class WebHost(private val c: AppContainer) {
             if (error.errorCode == ERROR_UNKNOWN && state.value is ShellState.Ready) return
             // (As for an error answer below: only when it is the page itself that got no answer.)
             if (WebRules.speculative(request.requestHeaders)) return
+            noPage = true
             failureDetail = "WebView ${NET_ERROR.find(error.description ?: "")?.value ?: error.errorCode} · ${sinceLoad()}"
             failureText = withVpn(Tr.t(when (error.errorCode) {
                 ERROR_HOST_LOOKUP -> R.string.err_unknown_host
@@ -902,7 +906,7 @@ class WebHost(private val c: AppContainer) {
         }
 
         override fun onPageCommitVisible(view: WebView, url: String?) {
-            if (WebRules.origin(url.orEmpty()) in origins) committed = true
+            if (!noPage && WebRules.origin(url.orEmpty()) in origins) committed = true
             checkFailure(url)
         }
 
@@ -913,7 +917,7 @@ class WebHost(private val c: AppContainer) {
             pageLoading = false
             // Home Assistant says when its first screen is drawn; a page that never does is shown after a while,
             // so its own message can be read.
-            if (!failed && state.value is ShellState.Loading && WebRules.origin(url.orEmpty()) in origins) scheduleReady(12_000)
+            if (!failed && !noPage && state.value is ShellState.Loading && WebRules.origin(url.orEmpty()) in origins) scheduleReady(12_000)
         }
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
@@ -975,6 +979,7 @@ class WebHost(private val c: AppContainer) {
         val id = serverId ?: return
         val page = failureDetail
         web?.stopLoading()
+        readyJob?.cancel()
         loadJob?.cancel()
         deadlineJob?.cancel()
         checkFailed?.let { (why, detail) ->
@@ -997,6 +1002,9 @@ class WebHost(private val c: AppContainer) {
                 prefs.edit().putString("base_$id", now).apply()
                 onLocal.value = session?.onLocal == true
                 state.value = ShellState.Loading
+                committed = false
+                noPage = false
+                loadedAt = android.os.SystemClock.elapsedRealtime()
                 web?.loadUrl("$now/?external_auth=1")
             } else {
                 web?.loadUrl("about:blank")
