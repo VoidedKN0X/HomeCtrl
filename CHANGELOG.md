@@ -4,6 +4,32 @@ What changed in each HomeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.3.1 (2026-12-24)
+
+**If HomeCtrl asked you to sign in again and then said "Network error" every time: this version repairs one cause of that.** Update, sign in again, and the sign-in is saved. It happened on a test phone when the key that protects saved sign-ins was made unusable, as a phone update can do. "Network error" can have other causes too, and HomeCtrl now says more about them.
+
+Checked before this release was published, on a Samsung Galaxy S9 with a made-up Home Assistant. The key failures, silent addresses and network changes were made up in test builds. With the key for saved sign-ins made unusable, 0.3.0 said "Signed out", and signing in again ended in "Network error" every time. This version, installed over it, said that the key is lost and kept the server and settings; signing in again, with an access token and through Home Assistant's own sign-in page, opened the page, and it was still signed in after a restart. Background notifications connected again. With the app lock on, and its keys unusable too, 0.3.0 called the right PIN wrong; this version said that the PIN isn't wrong, and after the reset and a new PIN, signing in again worked and was kept after a restart. A build like the released one, updated from 0.3.0 with the app lock on: the PIN and the sign-in were kept, also after two restarts, and a wrong PIN was refused. Also seen: addresses that never answer, a silent server, a closed connection, a changed certificate, a page that leads to another server, a page that loads although HomeCtrl's own check fails, one new try after a connection that was closed at once, and the background service closing and reopening its connection after a network change and saying when it has none. The sign-in only went to a page of your own server: over https with a certificate that is valid or that you confirmed, over plain http only after Home Assistant had answered HomeCtrl's own check. Not tried: a phone that really lost its key, a real VPN, a real fingerprint, the reset with a real screen lock, a real Home Assistant server, and the new texts in German and French. When the first address accepts the connection but stays silent, the first try can still take about 15 seconds.
+
+### Fixed
+- **Signing in again ended in "Network error" when the phone had lost HomeCtrl's key.** A phone update can do that. HomeCtrl then said you were signed out, and signing in again failed every time on any network, because the new sign-in could not be saved. It now makes a new key, and a sign-in is saved again.
+- "Network error" is only said when it is one. Anything else that goes wrong says so, with the kind of error.
+- **"Network error" although the address opens in a browser.** When a server has several addresses and the first ones lead nowhere, which can happen with a VPN, HomeCtrl tried them one after the other and gave up before it got to the one that answers. It now tries them side by side, as browsers do.
+- With one address, a page that loads is no longer taken away because HomeCtrl's own check of the server failed.
+- After a network change, also a VPN turned on or off, HomeCtrl no longer uses connections made on the old network.
+- An address that accepts the connection and then stays silent is tried last until the network changes.
+- The notification of the background service said "Connected to Home Assistant" also without a connection. It now says so when there is none for more than half a minute, and why.
+- When the server's page leads to another address, HomeCtrl says so instead of staying on its start screen.
+- When the page or the sign-in page loses its connection at once, HomeCtrl tries once more after a second before it says so.
+- "Network error" now says what happened, on the sign-in page too: no answer in time, reached but no answer, connection closed, no way to the address, or a network that changed. With a VPN on, it says that the VPN can be the cause. A small line below it gives the technical reason, the time it took and what kind of address the server's name led to (never which), for a screenshot.
+- **A saved sign-in that can't be opened is tried again** instead of being taken for signed out, and this phone isn't registered in Home Assistant a second time because of it.
+- The app lock only goes off once every sign-in it sealed can be opened without it.
+- **"Wrong PIN" for the right PIN after a phone update.** The PIN is checked with a key in the phone's secure hardware, and after a system update some phones can't use that key any more. HomeCtrl now asks the hardware itself. If the key is lost, the lock screen says so, your fingerprint opens it, and you choose a PIN again. Without a fingerprint, the phone's screen lock lets you reset the lock and keep your servers and settings. If the secure storage only didn't answer, it says that instead of counting a wrong try.
+
+### Security
+- New keys for the PIN and your sign-ins are no longer made in the separate security chip but in the phone's ordinary secure hardware, and a key that still works moves over by itself. This gives up some protection against someone who takes the phone apart, for keys that survive a phone update.
+- Without a key, your sign-ins are not saved, and never saved unencrypted.
+- A key is only replaced after the new copy was read back and opened, and nothing is deleted before that.
+
 ## v0.3.0 (2026-12-23)
 
 Checked on a test phone (Galaxy S9, Android 16) with test builds and a test Home Assistant with made-up devices: picking favourites; the widget placed on the home screen, made bigger, in dark and light, with large text and in English, German, French and Dutch; a tap switched a lamp off and a fan on, also after Android had ended HomeCtrl; a tap on a door lock opened its page and sent nothing to the lock; a server that doesn't answer; the app lock, with which the widget shows nothing and asks nothing. With HomeCtrl in the background and the widget on the home screen, the server got no requests in three runs of 30 seconds. The update over 0.2.2 keeps the server, the sign-in and the PIN. Not tried: the widget after a restart of the phone, and along with a battery sensor report.
