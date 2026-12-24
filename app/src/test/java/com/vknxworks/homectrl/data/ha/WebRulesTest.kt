@@ -91,7 +91,9 @@ class WebRulesTest {
 
     @Test
     fun messagesToThePage() {
-        assertEquals("""window.externalAuthSetToken&&window.externalAuthSetToken(true,{"access_token":"a\"b","expires_in":1800});""", WebRules.tokenJs("a\"b", 1800))
+        // Only a page of the server's own runs it: the page checks its own address in the same moment.
+        assertEquals("""if(["https://ha.example.com","http://192.168.0.10:8123"].indexOf(location.origin)>=0&&window.externalAuthSetToken)window.externalAuthSetToken(true,{"access_token":"a\"b","expires_in":1800});""",
+            WebRules.tokenJs("a\"b", 1800, linkedSetOf("https://ha.example.com:443", "http://192.168.0.10:8123")))
         assertTrue(WebRules.resultJs(3, WebRules.config("0.2.0")).contains(""""id":3,"type":"result","success":true,"result":{"hasSettingsScreen":true"""))
         assertEquals("""window.externalBus&&window.externalBus({"id":7,"type":"command","command":"notifications/show"});""", WebRules.commandJs(7, "notifications/show"))
     }

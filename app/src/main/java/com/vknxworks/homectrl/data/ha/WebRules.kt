@@ -202,9 +202,13 @@ object WebRules {
     fun commandJs(id: Long, command: String, payload: JsonElement? = null): String =
         "window.externalBus&&window.externalBus(" + buildJsonObject { put("id", id); put("type", "command"); put("command", command); if (payload != null) put("payload", payload) } + ");"
 
-    /** Hands the page its access token. */
-    fun tokenJs(token: String, expiresIn: Long): String =
-        "window.$SET_TOKEN&&window.$SET_TOKEN(true," + buildJsonObject { put("access_token", token); put("expires_in", expiresIn) } + ");"
+    /**
+     * Hands the page its access token. The page itself checks once more, in the same moment, that it is one of the
+     * server's own ([server]): not another site, and not the web view's own error page in its place.
+     */
+    fun tokenJs(token: String, expiresIn: Long, server: Set<String>): String =
+        "if(" + kotlinx.serialization.json.JsonArray(server.map { JsonPrimitive(bridgeRule(it)) }) + ".indexOf(location.origin)>=0&&window.$SET_TOKEN)" +
+            "window.$SET_TOKEN(true," + buildJsonObject { put("access_token", token); put("expires_in", expiresIn) } + ");"
 
     const val TOKEN_FAILED_JS = "window.$SET_TOKEN&&window.$SET_TOKEN(false);"
 

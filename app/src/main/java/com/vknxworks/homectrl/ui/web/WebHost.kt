@@ -547,7 +547,7 @@ class WebHost(private val c: AppContainer) {
                 // (Nothing to settle with one encrypted address: the page doesn't wait there for a check that may hang.)
                 if (!(base.orEmpty().startsWith("https://") && serverId?.let { c.servers.get(it) }?.urls()?.size == 1)) loadJob?.join()
                 val (token, secs) = withContext(Dispatchers.Default) { session?.tokenForPage(force) } ?: throw ApiError.SignedOut
-                run(WebRules.tokenJs(token, secs))
+                run(WebRules.tokenJs(token, secs, origins))
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 when (ApiError.from(e)) {
