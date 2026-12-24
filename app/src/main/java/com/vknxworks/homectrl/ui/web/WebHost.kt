@@ -152,6 +152,10 @@ class WebHost(private val c: AppContainer) {
     /** The page's first bytes arrived. */
     private var committed = false
     private var retried = false
+    /** The address where Home Assistant answered HomeCtrl's own check, for this load and this network. */
+    private var passed: String? = null
+    private var authJob: Job? = null
+    private var authWaits = false
     private var loadedAt = 0L
     private val prefs by lazy { c.context.getSharedPreferences("shell", Context.MODE_PRIVATE) }
 
@@ -184,6 +188,8 @@ class WebHost(private val c: AppContainer) {
         loadJob?.cancel()
         readyJob?.cancel()
         deadlineJob?.cancel()
+        authJob?.cancel()
+        passed = null
         checkFailed = null
         committed = false
         retried = false
@@ -241,6 +247,7 @@ class WebHost(private val c: AppContainer) {
                 return@launch
             }
             if (web !== w) return@launch
+            passed = now
             prefs.edit().putString("base_${s.id}", now).apply()
             val localStopped = last != null && now != last && last == s.internalUrl.trim().trimEnd('/')
             if (last == null || localStopped) {
@@ -329,6 +336,8 @@ class WebHost(private val c: AppContainer) {
 
     private fun destroyWeb() {
         readyJob?.cancel()
+        authJob?.cancel()
+        deadlineJob?.cancel()
         hideFullscreen()
         web?.let { w ->
             (w.parent as? ViewGroup)?.removeView(w)
@@ -540,12 +549,24 @@ class WebHost(private val c: AppContainer) {
 
     private fun answerAuth(force: Boolean) {
         val id = serverId ?: return
-        c.appScope.launch(Dispatchers.Main.immediate) {
+        // (Asked again while the first one still waits for the check: one answer is enough.)
+        if (authWaits) authJob?.cancel()
+        authWaits = false
+        authJob = c.appScope.launch(Dispatchers.Main.immediate) {
             val session = c.hub.session(id)
             try {
-                // The address is settled first (a refresh goes to it); unsealing the sign-in stays off the main thread.
-                // (Nothing to settle with one encrypted address: the page doesn't wait there for a check that may hang.)
-                if (!(base.orEmpty().startsWith("https://") && serverId?.let { c.servers.get(it) }?.urls()?.size == 1)) loadJob?.join()
+                // A page on an encrypted address doesn't wait for a check that may hang; one on plain http does.
+                authWaits = !WebRules.mayHaveToken(base, passed)
+                if (authWaits) loadJob?.join()
+                var tries = 0
+                while (!WebRules.mayHaveToken(base, passed)) {
+                    val at = base ?: throw ApiError.NoAddress
+                    if (session?.answers(at) == true) passed = at
+                    else if (++tries >= 3 && state.value !is ShellState.Loading) throw ApiError.Timeout
+                    else delay(3_000)
+                }
+                authWaits = false
+                // (Unsealing the sign-in stays off the main thread.)
                 val (token, secs) = withContext(Dispatchers.Default) { session?.tokenForPage(force) } ?: throw ApiError.SignedOut
                 run(WebRules.tokenJs(token, secs, origins))
             } catch (e: Exception) {
@@ -696,6 +717,7 @@ class WebHost(private val c: AppContainer) {
     fun networkChanged() = main {
         val s = serverId?.let { c.servers.get(it) } ?: return@main
         c.hub.session(s.id)?.resetBase()
+        passed = null
         val now = state.value
         // (Also a page that is still trying after the check failed on the old network.)
         if ((now is ShellState.Failed && !now.signedOut) || (now is ShellState.Loading && checkFailed != null)) {
@@ -707,6 +729,7 @@ class WebHost(private val c: AppContainer) {
             val session = c.hub.session(s.id) ?: return@launch
             session.resetBase()
             val now = runCatching { session.connectQuickly().toString().trimEnd('/') }.getOrNull() ?: return@launch
+            passed = now
             if (now != base && serverId == s.id) {
                 prefs.edit().putString("base_${s.id}", now).apply()
                 load(s, fresh = false)
@@ -927,7 +950,8 @@ class WebHost(private val c: AppContainer) {
         deadlineJob?.cancel()
         deadlineJob = c.appScope.launch(Dispatchers.Main) {
             delay(PAGE_START_MS)
-            if (committed) delay(PAGE_DRAW_MS)
+            // (On plain http a page can't be drawn as long as the check fails: it gets no sign-in.)
+            if (committed && WebRules.mayHaveToken(base, passed)) delay(PAGE_DRAW_MS)
             val (text, detail) = checkFailed ?: return@launch
             if (web === w && state.value is ShellState.Loading) giveUp(text, listOfNotNull(detail, "WebView · ${sinceLoad()}").joinToString(" / "))
         }
@@ -962,6 +986,7 @@ class WebHost(private val c: AppContainer) {
             // The only address answers after all (the network changed while the page was loading): once more.
             val again = now != null && now == base && !retried && page != null && state.value is ShellState.Loading
             if (again) retried = true
+            if (now != null) passed = now
             if (now != null && (now != base || again)) {
                 base = now
                 prefs.edit().putString("base_$id", now).apply()

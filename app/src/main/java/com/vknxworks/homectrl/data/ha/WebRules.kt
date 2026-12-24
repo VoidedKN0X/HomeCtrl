@@ -144,6 +144,17 @@ object WebRules {
      */
     fun pageDecides(addresses: Int, e: ApiError): Boolean = addresses == 1 && (e.unreachable || (e is ApiError.Status && e.code >= 500))
 
+    /**
+     * Whether the page at [base] may get the sign-in now. An encrypted address was vouched for by its certificate (the
+     * web view shows no page without one that is valid or that you confirmed). A plain http one has nothing like that:
+     * only once Home Assistant answered HomeCtrl's own check at exactly this address ([passed]) since it was opened
+     * and since the network last changed.
+     */
+    fun mayHaveToken(base: String?, passed: String?): Boolean {
+        val o = origin(base ?: return false) ?: return false
+        return o.startsWith("https://") || (passed != null && origin(passed) == o)
+    }
+
     // ------------------------------------------------------------ messages
 
     const val SET_TOKEN = "externalAuthSetToken"

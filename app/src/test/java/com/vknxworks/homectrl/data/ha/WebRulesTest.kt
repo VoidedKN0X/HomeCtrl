@@ -90,6 +90,23 @@ class WebRulesTest {
     }
 
     @Test
+    fun plainHttpGetsTheSignInOnlyAfterAPassedCheck() {
+        val https = "https://ha.example.com"
+        val http = "http://192.168.0.10:8123"
+        // One address, encrypted: its certificate vouches for it, also while the check hangs or after it failed.
+        assertTrue(WebRules.mayHaveToken(https, null))
+        // One address, plain http: not before the check passed, and not after it failed.
+        assertFalse(WebRules.mayHaveToken(http, null))
+        assertTrue(WebRules.mayHaveToken(http, http))
+        // Two addresses: the one the page is on counts, not that the other one answered.
+        assertFalse(WebRules.mayHaveToken(http, https))
+        assertTrue(WebRules.mayHaveToken(https, http))
+        assertFalse(WebRules.mayHaveToken(http, "http://192.168.0.10:8124"))
+        assertFalse(WebRules.mayHaveToken(null, http))
+        assertFalse(WebRules.mayHaveToken("about:blank", http))
+    }
+
+    @Test
     fun messagesToThePage() {
         // Only a page of the server's own runs it: the page checks its own address in the same moment.
         assertEquals("""if(["https://ha.example.com","http://192.168.0.10:8123"].indexOf(location.origin)>=0&&window.externalAuthSetToken)window.externalAuthSetToken(true,{"access_token":"a\"b","expires_in":1800});""",

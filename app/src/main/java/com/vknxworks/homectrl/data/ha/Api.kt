@@ -338,6 +338,9 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
         }
     }
 
+    /** Whether Home Assistant answers at [raw] right now; changes nothing about the address in use. */
+    suspend fun answers(raw: String): Boolean = probe(raw, 15).isSuccess
+
     /** Finds the address that answers: the local one first (briefly), then the remote one. */
     suspend fun connect(): HttpUrl = connecting.withLock {
         base?.let { return it.first }
