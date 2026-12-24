@@ -291,4 +291,22 @@
     <string name="fav_search">Search</string>
     <string name="fav_home">Home</string>
     <string name="fav_away">Away</string>
+    <string name="lock_key_lost">Your PIN isn\'t wrong: this phone can\'t use the secure key behind it any more. That can happen after a phone update. Nothing was deleted.</string>
+    <string name="lock_key_lost_fingerprint">Unlock with your fingerprint, then choose a PIN again. It can be the same one.</string>
+    <string name="lock_key_lost_forgot">A later phone update may bring the key back. Without it, the only way in is \"Forgot PIN?\"; it says first what it erases.</string>
+    <string name="lock_key_lost_reset">You can reset the lock and keep your servers and settings.</string>
+    <string name="lock_key_still_lost">The key still can\'t be used.</string>
+    <string name="lock_lost_fingerprint_changed">A fingerprint was added or removed on this phone, so the fingerprint can\'t open the lock either.</string>
+    <string name="lock_lost_fingerprint_failed">Your fingerprint couldn\'t open the lock. Nothing was changed. Try again, or restart the phone first.</string>
+    <string name="lock_no_answer">The phone\'s secure storage didn\'t answer, so your PIN couldn\'t be checked. This doesn\'t count as a wrong try. Try again in a moment. If this keeps happening, restart the phone.</string>
+    <string name="lock_renew_intro">The fingerprint opened the lock and nothing was lost. Choose a PIN of at least %1$d digits; the same one as before is fine.</string>
+    <string name="lock_renew_intro_reset">Choose a PIN of at least %1$d digits; the same one as before is fine.</string>
+    <string name="lock_renew_title">Choose your PIN again</string>
+    <string name="lock_reset_keep">Reset the lock, keep your servers</string>
+    <string name="lock_reset_keep_body">Your servers and settings stay on this phone. The saved sign-in can\'t be opened any more for a server without notifications or other background work, so you sign in again there. You choose a new PIN first; until that\'s done nothing changes. Your phone\'s screen lock is asked for now, so only you can reset it.</string>
+    <string name="lock_reset_keep_confirm">Reset the lock</string>
+    <string name="lock_try_again">Try again</string>
+    <string name="lock_try_pin">Enter the PIN anyway</string>
+    <string name="err_signin_lost">The sign-in saved on this phone can\'t be opened any more: its secure key is lost. That can happen after a phone update, or after resetting the app lock. Sign in again; your server and settings are still here.</string>
+    <string name="err_storage_busy">The phone\'s secure storage didn\'t answer, so the saved sign-in couldn\'t be opened. Nothing was deleted. Try again in a moment. If this keeps happening, restart the phone.</string>
 </resources>

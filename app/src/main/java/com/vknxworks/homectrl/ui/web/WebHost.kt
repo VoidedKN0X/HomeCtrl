@@ -532,6 +532,9 @@ class WebHost(private val c: AppContainer) {
                         run(WebRules.TOKEN_FAILED_JS)
                         state.value = ShellState.Failed(Tr.t(R.string.err_signed_out), signedOut = true)
                     }
+                    is ApiError.SignInLost -> state.value = ShellState.Failed(errorText(e), signedOut = true)
+                    // The page isn't told that signing in failed: it would take that for signed out.
+                    is ApiError.StorageBusy -> state.value = ShellState.Failed(errorText(e))
                     else -> {
                         run(WebRules.TOKEN_FAILED_JS)
                         if (state.value is ShellState.Loading) state.value = ShellState.Failed(errorText(e))

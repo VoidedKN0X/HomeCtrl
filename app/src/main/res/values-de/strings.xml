@@ -262,4 +262,22 @@
     <string name="fav_search">Suchen</string>
     <string name="fav_home">Zuhause</string>
     <string name="fav_away">Abwesend</string>
+    <string name="lock_key_lost">Deine PIN ist nicht falsch: Dieses Smartphone kann den sicheren Schlüssel dahinter nicht mehr verwenden. Das kann nach einem Update des Smartphones passieren. Es wurde nichts gelöscht.</string>
+    <string name="lock_key_lost_fingerprint">Entsperre mit deinem Fingerabdruck und wähle dann erneut eine PIN. Es darf dieselbe sein.</string>
+    <string name="lock_key_lost_forgot">Ein späteres Telefon-Update kann den Schlüssel zurückbringen. Ohne ihn hilft nur \"PIN vergessen?\"; dort steht zuerst, was gelöscht wird.</string>
+    <string name="lock_key_lost_reset">Du kannst die Sperre zurücksetzen und deine Server und Einstellungen behalten.</string>
+    <string name="lock_key_still_lost">Der Schlüssel ist weiterhin nicht verwendbar.</string>
+    <string name="lock_lost_fingerprint_changed">Auf diesem Smartphone wurde ein Fingerabdruck hinzugefügt oder entfernt, deshalb kann auch der Fingerabdruck die Sperre nicht öffnen.</string>
+    <string name="lock_lost_fingerprint_failed">Dein Fingerabdruck konnte die Sperre nicht öffnen. Es wurde nichts geändert. Versuche es erneut oder starte zuerst das Smartphone neu.</string>
+    <string name="lock_no_answer">Der sichere Speicher des Smartphones hat nicht geantwortet, deshalb konnte deine PIN nicht geprüft werden. Das zählt nicht als Fehlversuch. Versuche es gleich noch einmal. Passiert das immer wieder, starte das Smartphone neu.</string>
+    <string name="lock_renew_intro">Der Fingerabdruck hat die Sperre geöffnet, und nichts ging verloren. Wähle eine PIN mit mindestens %1$d Ziffern; dieselbe wie bisher ist in Ordnung.</string>
+    <string name="lock_renew_intro_reset">Wähle eine PIN mit mindestens %1$d Ziffern; dieselbe wie zuvor ist in Ordnung.</string>
+    <string name="lock_renew_title">Wähle deine PIN erneut</string>
+    <string name="lock_reset_keep">Sperre zurücksetzen, Server behalten</string>
+    <string name="lock_reset_keep_body">Deine Server und Einstellungen bleiben auf diesem Telefon. Die gespeicherte Anmeldung lässt sich bei einem Server ohne Benachrichtigungen oder andere Arbeit im Hintergrund nicht mehr öffnen; dort meldest du dich neu an. Zuerst wählst du eine neue PIN; bis das fertig ist, ändert sich nichts. Jetzt wird die Displaysperre deines Telefons abgefragt, damit nur du zurücksetzen kannst.</string>
+    <string name="lock_reset_keep_confirm">Zurücksetzen</string>
+    <string name="lock_try_again">Erneut versuchen</string>
+    <string name="lock_try_pin">Trotzdem die PIN eingeben</string>
+    <string name="err_signin_lost">Die auf diesem Telefon gespeicherte Anmeldung lässt sich nicht mehr öffnen: Ihr sicherer Schlüssel ist weg. Das kann nach einem Telefon-Update passieren oder nachdem du die App-Sperre zurückgesetzt hast. Melde dich neu an; dein Server und die Einstellungen sind noch da.</string>
+    <string name="err_storage_busy">Der sichere Speicher des Telefons hat nicht geantwortet, daher konnte die gespeicherte Anmeldung nicht geöffnet werden. Es wurde nichts gelöscht. Versuche es gleich noch einmal. Wenn das öfter passiert, starte das Telefon neu.</string>
 </resources>

@@ -24,6 +24,8 @@ import com.vknxworks.homectrl.R
 import com.vknxworks.homectrl.container
 import com.vknxworks.homectrl.data.JsonFormat
 import com.vknxworks.homectrl.data.crypto.SealedFile
+import com.vknxworks.homectrl.data.crypto.openSealed
+import com.vknxworks.homectrl.data.crypto.sealNew
 import com.vknxworks.homectrl.data.get
 import com.vknxworks.homectrl.data.ha.ApiError
 import com.vknxworks.homectrl.data.ha.Conn
@@ -191,10 +193,9 @@ class Background(private val c: AppContainer) {
 
     @Synchronized
     private fun seenMap(): MutableMap<String, Set<String>> = seen ?: run {
-        val key = c.dataKey()
         val m = runCatching {
             val bytes = seenFile.readBytes()
-            val plain = if (SealedFile.isSealed(bytes)) SealedFile.open(key ?: error("no key"), bytes) else bytes
+            val plain = if (SealedFile.isSealed(bytes)) c.dataKeys.openSealed(bytes) ?: error("no key") else bytes
             JsonFormat.decodeFromString(seenSer, String(plain)).toMutableMap()
         }.getOrDefault(mutableMapOf())
         seen = m
@@ -203,8 +204,8 @@ class Background(private val c: AppContainer) {
 
     @Synchronized
     private fun saveSeen() {
-        val key = c.dataKey() ?: return
-        runCatching { SealedFile.writeAtomic(seenFile, File(seenFile.path + ".tmp"), SealedFile.seal(key, JsonFormat.encodeToString(seenSer, seenMap()).toByteArray())) }
+        val sealed = c.dataKeys.sealNew(JsonFormat.encodeToString(seenSer, seenMap()).toByteArray()) ?: return
+        runCatching { SealedFile.writeAtomic(seenFile, File(seenFile.path + ".tmp"), sealed) }
     }
 
     private fun onPersistent(serverId: String, current: Map<String, JsonElement>) {
@@ -312,7 +313,13 @@ class Background(private val c: AppContainer) {
     // ------------------------------------------------------------ the mobile app registration and sensors
 
     suspend fun ensureRegistration(id: String): com.vknxworks.homectrl.data.ha.Registration {
-        runCatching { c.servers.registration(id) }.getOrNull()?.let { return it }
+        // One that only can't be opened now is not replaced: Home Assistant would get this phone a second time.
+        try {
+            c.servers.registration(id)?.let { return it }
+        } catch (e: Exception) {
+            val why = ApiError.from(e)
+            if (why != ApiError.SignInLost) throw why
+        }
         val s = c.servers.get(id) ?: throw ApiError.NoAddress
         val session = c.hub.session(id) ?: throw ApiError.NoAddress
         val name = s.deviceName.ifEmpty { Sensors.defaultDeviceName(ctx) }

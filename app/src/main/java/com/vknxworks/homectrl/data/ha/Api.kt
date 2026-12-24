@@ -55,6 +55,10 @@ sealed class ApiError : Exception() {
     data object Unauthorized : ApiError()
     /** The refresh token was refused (revoked, or the user removed): sign in again. */
     data object SignedOut : ApiError()
+    /** The saved sign-in can't be opened any more (its key is lost): sign in again. */
+    data object SignInLost : ApiError()
+    /** The saved sign-in can't be opened now (the phone's secure storage doesn't answer): try again. */
+    data object StorageBusy : ApiError()
     data object NotHomeAssistant : ApiError()
     data object UntrustedCertificate : ApiError()
     data object PinMismatch : ApiError()
@@ -79,6 +83,7 @@ sealed class ApiError : Exception() {
         fun from(e: Throwable): ApiError {
             if (e is ApiError) return e
             if (e is LockedException) return Locked
+            if (e is UnreadableException) return if (e.busy) StorageBusy else SignInLost
             var c: Throwable? = e
             while (c != null) {
                 when (c) {
@@ -347,7 +352,7 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
     private fun cachedTokens(): Tokens {
         tokens?.let { return it }
         val st = store ?: throw ApiError.SignedOut
-        val t = try { st.tokens(server.id) } catch (e: LockedException) { throw ApiError.Locked } catch (e: Exception) { throw ApiError.SignedOut }
+        val t = try { st.tokens(server.id) } catch (e: LockedException) { throw ApiError.Locked } catch (e: UnreadableException) { throw ApiError.from(e) } catch (e: Exception) { throw ApiError.SignedOut }
         tokens = t
         return t
     }

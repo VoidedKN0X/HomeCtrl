@@ -51,10 +51,17 @@ class ServersTest {
     private class FakeSealer(var lock: Boolean, var open: Boolean) : Sealer {
         val key = ByteArray(32) { it.toByte() }
         override val lockEnabled get() = lock
-        override fun lockSeal(plain: String) = if (open) "VAULT:" + plain.reversed() else null
-        override fun lockOpen(sealed: String) = if (open) sealed.removePrefix("VAULT:").reversed() else null
+        override fun lockSeal(plain: String) = if (open) lockNo + plain.reversed() else null
+        override fun lockOpen(sealed: String) = if (open && sealed.startsWith(lockNo)) sealed.removePrefix(lockNo).reversed() else null
         override fun isLockSealed(v: String) = v.startsWith("VAULT:")
-        override fun dataKey() = key
+        var busy = false
+        var lost = false
+        /** Changes with a lock made anew: what the old one sealed doesn't open. */
+        var lockNo = "VAULT:"
+        override val lockOpened get() = open
+        override val dataBusy get() = busy
+        override fun dataSeal(plain: ByteArray) = if (busy) null else SealedFile.seal(key, plain)
+        override fun dataOpen(sealed: ByteArray) = if (busy || lost) null else runCatching { SealedFile.open(key, sealed) }.getOrNull()
     }
 
     @Test
@@ -86,6 +93,83 @@ class ServersTest {
         // Saved and read back by a new store.
         assertEquals("refresh", ServerStore(dir, sealer).tokens("a").refreshToken)
         assertFalse(SealedFile.isSealed(java.io.File(dir, "servers.json")))
+        dir.deleteRecursively()
+    }
+
+    private fun why(f: () -> Unit): Exception = try { f(); error("opened") } catch (e: LockedException) { e } catch (e: UnreadableException) { e }
+
+    @Test
+    fun aKeyThatDoesntAnswerOrIsLostChangesNothing() {
+        val dir = Files.createTempDirectory("servers").toFile()
+        val sealer = FakeSealer(lock = false, open = true)
+        val store = ServerStore(dir, sealer)
+        store.add(Server(id = "a", internalUrl = "http://h:8123"), Tokens("access", "refresh", 0))
+        store.setRegistration("a", Registration("hook"))
+        val before = store.get("a")
+        sealer.busy = true
+        assertTrue((why { store.tokens("a") } as UnreadableException).busy)
+        assertTrue((why { store.registration("a") } as UnreadableException).busy)
+        assertEquals(ApiError.StorageBusy, ApiError.from(why { store.tokens("a") }))
+        sealer.lock = true
+        assertFalse(store.resealAll())
+        assertEquals(before, store.get("a"))
+        sealer.busy = false
+        sealer.lost = true
+        assertEquals(ApiError.SignInLost, ApiError.from(why { store.tokens("a") }))
+        assertTrue(store.resealAll())
+        assertEquals(before, store.get("a"))
+        // The key is back: nothing was lost.
+        sealer.lost = false
+        assertEquals("refresh", store.tokens("a").refreshToken)
+        assertEquals("hook", store.registration("a")!!.webhookId)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun theLockStaysOnWhenItsSignInsCantGoBack() {
+        val dir = Files.createTempDirectory("servers").toFile()
+        val sealer = FakeSealer(lock = true, open = true)
+        val store = ServerStore(dir, sealer)
+        store.add(Server(id = "a", internalUrl = "http://h:8123"), Tokens("access", "refresh", 0))
+        val before = store.get("a")
+        sealer.busy = true
+        assertTrue((why { store.unsealAll() } as UnreadableException).busy)
+        assertEquals(before, store.get("a"))
+        sealer.busy = false
+        store.unsealAll()
+        sealer.lock = false
+        sealer.open = false
+        assertEquals("refresh", store.tokens("a").refreshToken)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun afterAResetOnlyWhatTheOldLockSealedIsAskedAgain() {
+        val dir = Files.createTempDirectory("servers").toFile()
+        val sealer = FakeSealer(lock = true, open = true)
+        val store = ServerStore(dir, sealer)
+        store.add(Server(id = "a", internalUrl = "http://h:8123"), Tokens("access", "refresh", 0))
+        store.add(Server(id = "b", internalUrl = "http://i:8123", reportSensors = true), Tokens("access", "other", 0))
+        sealer.lockNo = "VAULT:2:"
+        assertEquals(ApiError.SignInLost, ApiError.from(why { store.tokens("a") }))
+        assertEquals("other", store.tokens("b").refreshToken)
+        assertTrue(store.resealAll())
+        store.setTokens("a", Tokens("new", "newer", 0))
+        assertEquals("newer", store.tokens("a").refreshToken)
+        // Closed is still "locked", not "lost".
+        sealer.open = false
+        assertEquals(ApiError.Locked, ApiError.from(why { store.tokens("a") }))
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun aDamagedFileIsKept() {
+        val dir = Files.createTempDirectory("servers").toFile()
+        java.io.File(dir, "servers.json").writeText("[{\"id\":")
+        val store = ServerStore(dir, FakeSealer(lock = false, open = true))
+        assertTrue(store.list().isEmpty())
+        store.add(Server(id = "a"), Tokens("access", "refresh", 0))
+        assertEquals("[{\"id\":", dir.listFiles()!!.single { it.name.startsWith("servers.json.unreadable") }.readText())
         dir.deleteRecursively()
     }
 }

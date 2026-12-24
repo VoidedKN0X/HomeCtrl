@@ -205,11 +205,11 @@ class Conn(val serverId: String, private val sessions: (String) -> Session?, pri
             socket = null
             session?.resetBase()
             status.value = when (err) {
-                is ApiError.SignedOut, is ApiError.Unauthorized -> Status.SignedOut
+                is ApiError.SignedOut, is ApiError.SignInLost, is ApiError.Unauthorized -> Status.SignedOut
                 is ApiError.Locked -> Status.Locked
                 else -> Status.Offline(err)
             }
-            if (err is ApiError.SignedOut || err is ApiError.Unauthorized || err is ApiError.Locked) return
+            if (err is ApiError.SignedOut || err is ApiError.SignInLost || err is ApiError.Unauthorized || err is ApiError.Locked) return
             attempt++
             // 1, 2, 4 … 60 seconds, with a little jitter.
             val secs = minOf(1L shl minOf(attempt, 6), 60L)

@@ -3,6 +3,8 @@ package com.vknxworks.homectrl
 import android.content.Context
 import com.vknxworks.homectrl.data.crypto.DataKeyStore
 import com.vknxworks.homectrl.data.crypto.KeystoreWrapper
+import com.vknxworks.homectrl.data.crypto.openSealed
+import com.vknxworks.homectrl.data.crypto.sealNew
 import com.vknxworks.homectrl.data.ha.Hub
 import com.vknxworks.homectrl.data.ha.Rest
 import com.vknxworks.homectrl.data.ha.Sealer
@@ -28,9 +30,8 @@ class AppContainer(val context: Context) {
     val settings = SettingsRepository(context, appScope)
 
     /** The key personal data is sealed with at rest (Android Keystore). Slow the first time: off the main thread. */
-    private val dataKeys = DataKeyStore(context.filesDir, KeystoreWrapper("homectrl_data_at_rest"))
+    val dataKeys = DataKeyStore(context.filesDir, KeystoreWrapper("homectrl_data_at_rest"))
 
-    fun dataKey(): ByteArray? = dataKeys.get(create = true)
 
     /** The app lock's PIN and fingerprint key (the shared Ctrl series lock). */
     val vault = LockVault(context, "homectrl")
@@ -40,7 +41,10 @@ class AppContainer(val context: Context) {
         override fun lockSeal(plain: String): String? = vault.seal(plain)
         override fun lockOpen(sealed: String): String? = vault.open(sealed)
         override fun isLockSealed(v: String): Boolean = LockVault.isSealed(v)
-        override fun dataKey(): ByteArray? = this@AppContainer.dataKey()
+        override val lockOpened: Boolean get() = vault.isOpen
+        override fun dataSeal(plain: ByteArray): ByteArray? = dataKeys.sealNew(plain)
+        override fun dataOpen(sealed: ByteArray): ByteArray? = dataKeys.openSealed(sealed)
+        override val dataBusy: Boolean get() = dataKeys.state == DataKeyStore.State.BUSY
     }
 
     /** Your Home Assistant servers (servers.json, secrets sealed). */
@@ -75,14 +79,15 @@ class AppContainer(val context: Context) {
         AppLock.markUnlocked()
         withContext(Dispatchers.Default) {
             vault.setUp(pin)
-            runCatching { servers.resealAll() }
+            // The PIN counts from here on; a sign-in that couldn't be resealed now is at the next unlock.
+            servers.resealAll()
         }
         com.vknxworks.homectrl.notify.FavouritesWidget.changed(context)
     }
 
-    /** Turns the app lock off (after the PIN was confirmed): everything goes back to the data key. */
-    fun disableLock() {
-        runCatching { servers.unsealAll() }
+    /** Turns the app lock off (after the PIN was confirmed): everything goes back to the data key. Throws, still on, when it can't. */
+    suspend fun disableLock() {
+        withContext(Dispatchers.Default) { servers.unsealAll() }
         vault.disable()
         hub.restartAll()
         com.vknxworks.homectrl.notify.FavouritesWidget.changed(context)
@@ -91,10 +96,18 @@ class AppContainer(val context: Context) {
     /** A server's background settings changed: reseal its secrets the way they should be now, and apply. */
     fun backgroundChanged() {
         appScope.launch {
-            if (vault.isOpen || !vault.enabled) runCatching { servers.resealAll() }
+            if (vault.isOpen || !vault.enabled) servers.resealAll()
             background.apply()
         }
     }
+
+    /**
+     * The key behind the PIN can't be used any more and the fingerprint doesn't open the lock either. Your servers and
+     * settings stay. The sign-in of a server that does nothing in the background was sealed with that lock: HomeCtrl
+     * asks you to sign in again there. The old lock stays until [pin] is saved, so cut off before that, this can be
+     * done again.
+     */
+    suspend fun replaceLostLock(pin: String): Unit = withContext(Dispatchers.Default) { vault.setUp(pin) }
 
     /**
      * "Forgot PIN?": the PIN can't be recovered, and it encrypts your sign-in, so every server and its sign-in
@@ -142,7 +155,10 @@ class AppContainer(val context: Context) {
         AppLock.markUnlocked()
         hub.restartAll()
         web.onUnlocked()
-        appScope.launch { background.apply() }
+        appScope.launch {
+            servers.resealAll()
+            background.apply()
+        }
     }
 
     init {

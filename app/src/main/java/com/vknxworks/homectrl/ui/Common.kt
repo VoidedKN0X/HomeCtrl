@@ -29,6 +29,8 @@ fun errorText(e: Throwable): String {
         }
         ApiError.Unauthorized -> Tr.t(R.string.err_unauthorized)
         ApiError.SignedOut -> Tr.t(R.string.err_signed_out)
+        ApiError.SignInLost -> Tr.t(R.string.err_signin_lost)
+        ApiError.StorageBusy -> Tr.t(R.string.err_storage_busy)
         ApiError.NotHomeAssistant -> Tr.t(R.string.err_not_ha)
         ApiError.UntrustedCertificate -> Tr.t(R.string.err_untrusted)
         ApiError.PinMismatch -> Tr.t(R.string.err_pin_mismatch)

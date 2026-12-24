@@ -258,4 +258,22 @@
     <string name="fav_search">Zoeken</string>
     <string name="fav_home">Thuis</string>
     <string name="fav_away">Weg</string>
+    <string name="lock_key_lost">Je pincode is niet fout: deze telefoon kan de beveiligde sleutel erachter niet meer gebruiken. Dat kan gebeuren na een update van de telefoon. Er is niets verwijderd.</string>
+    <string name="lock_key_lost_fingerprint">Ontgrendel met je vingerafdruk en kies daarna opnieuw een pincode. Het mag dezelfde zijn.</string>
+    <string name="lock_key_lost_forgot">Een latere update van de telefoon kan de sleutel terugbrengen. Zonder de sleutel kom je er alleen in met \"Pincode vergeten?\"; daar staat eerst wat er gewist wordt.</string>
+    <string name="lock_key_lost_reset">Je kunt de vergrendeling opnieuw instellen en je servers en instellingen houden.</string>
+    <string name="lock_key_still_lost">De sleutel is nog altijd niet bruikbaar.</string>
+    <string name="lock_lost_fingerprint_changed">Er is een vingerafdruk toegevoegd of verwijderd op deze telefoon, dus de vingerafdruk kan de vergrendeling ook niet openen.</string>
+    <string name="lock_lost_fingerprint_failed">Je vingerafdruk kon de vergrendeling niet openen. Er is niets veranderd. Probeer het opnieuw, of herstart eerst de telefoon.</string>
+    <string name="lock_no_answer">De beveiligde opslag van de telefoon antwoordde niet, dus je pincode kon niet worden gecontroleerd. Dit telt niet als een foute poging. Probeer het zo meteen opnieuw. Blijft dit gebeuren, start de telefoon dan opnieuw op.</string>
+    <string name="lock_renew_intro">De vingerafdruk heeft de vergrendeling geopend en er is niets verloren. Kies een pincode van minstens %1$d cijfers; dezelfde als voorheen mag.</string>
+    <string name="lock_renew_intro_reset">Kies een pincode van minstens %1$d cijfers; dezelfde als voorheen mag.</string>
+    <string name="lock_renew_title">Kies je pincode opnieuw</string>
+    <string name="lock_reset_keep">Slot opnieuw instellen, servers houden</string>
+    <string name="lock_reset_keep_body">Je servers en instellingen blijven op deze telefoon. De bewaarde aanmelding kan niet meer geopend worden voor een server zonder meldingen of ander werk op de achtergrond; daar log je opnieuw in. Je kiest eerst een nieuwe pincode; tot dat klaar is, verandert er niets. Je telefoon vraagt nu zijn schermvergrendeling, zodat alleen jij dit kunt.</string>
+    <string name="lock_reset_keep_confirm">Opnieuw instellen</string>
+    <string name="lock_try_again">Opnieuw proberen</string>
+    <string name="lock_try_pin">Toch de pincode invoeren</string>
+    <string name="err_signin_lost">De aanmelding die op deze telefoon bewaard is, kan niet meer geopend worden: de beveiligde sleutel is weg. Dat kan na een update van de telefoon gebeuren, of nadat je de vergrendeling opnieuw hebt ingesteld. Log opnieuw in; je server en instellingen zijn er nog.</string>
+    <string name="err_storage_busy">De beveiligde opslag van de telefoon antwoordde niet, dus de bewaarde aanmelding kon niet geopend worden. Er is niets verwijderd. Probeer het zo meteen opnieuw. Blijft dit gebeuren, herstart dan de telefoon.</string>
 </resources>

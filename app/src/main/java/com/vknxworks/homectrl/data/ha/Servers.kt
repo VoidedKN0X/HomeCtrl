@@ -87,6 +87,12 @@ data class Registration(
 class LockedException : Exception("locked")
 
 /**
+ * A saved sign-in that can't be opened. [busy]: the phone's secure storage doesn't answer, so try again; otherwise its
+ * key is lost and only signing in again helps. What is saved stays as it is until a new sign-in takes its place.
+ */
+class UnreadableException(val busy: Boolean) : Exception(if (busy) "the secure storage doesn't answer" else "the key is lost")
+
+/**
  * How secrets are sealed: with the data key (Android Keystore), or with the app lock's vault key when the lock
  * is on and nothing for that server runs in the background, so a locked HomeCtrl can't read its own tokens.
  */
@@ -96,8 +102,14 @@ interface Sealer {
     fun lockSeal(plain: String): String?
     fun lockOpen(sealed: String): String?
     fun isLockSealed(v: String): Boolean
-    /** The data key (32 bytes), or null when the secure hardware can't give one. */
-    fun dataKey(): ByteArray?
+    /** The app lock is open: what it can't open now was sealed with a lock that is gone. */
+    val lockOpened: Boolean
+    /** Sealed with the data key, or null while there is none to be had. */
+    fun dataSeal(plain: ByteArray): ByteArray?
+    /** Opened with the data key (or one from before), or null when none of them does. */
+    fun dataOpen(sealed: ByteArray): ByteArray?
+    /** The phone's secure storage doesn't answer: the data key may work again in a moment. */
+    val dataBusy: Boolean
 }
 
 /** Your servers, in `servers.json`. Every change is written at once and announced through [servers]. */
@@ -109,7 +121,16 @@ class ServerStore(dir: File, private val sealer: Sealer) {
 
     val servers: StateFlow<List<Server>> = _servers
 
-    private fun read(): List<Server> = runCatching { JsonFormat.decodeFromString(ser, file.readText()) }.getOrDefault(emptyList())
+    private fun read(): List<Server> {
+        if (!file.exists()) return emptyList()
+        return runCatching { JsonFormat.decodeFromString(ser, file.readText()) }.getOrElse {
+            // Damaged: kept, or the next change would take its place.
+            var time = System.currentTimeMillis()
+            while (File(file.path + ".unreadable-$time").exists()) time++
+            file.renameTo(File(file.path + ".unreadable-$time"))
+            emptyList()
+        }
+    }
 
     @Synchronized
     private fun write(list: List<Server>) {
@@ -146,14 +167,12 @@ class ServerStore(dir: File, private val sealer: Sealer) {
 
     // ------------------------------------------------------------ sealing
 
-    private fun dataSeal(plain: String): String {
-        val key = sealer.dataKey() ?: throw IllegalStateException("no data key")
-        return Base64.getEncoder().encodeToString(SealedFile.seal(key, plain.toByteArray()))
-    }
+    private fun dataSeal(plain: String): String =
+        Base64.getEncoder().encodeToString(sealer.dataSeal(plain.toByteArray()) ?: throw UnreadableException(busy = true))
 
     private fun dataOpen(v: String): String {
-        val key = sealer.dataKey() ?: throw IllegalStateException("no data key")
-        return String(SealedFile.open(key, Base64.getDecoder().decode(v)))
+        val sealed = runCatching { Base64.getDecoder().decode(v) }.getOrElse { throw UnreadableException(busy = false) }
+        return String(sealer.dataOpen(sealed) ?: throw UnreadableException(sealer.dataBusy))
     }
 
     private fun sealFor(s: Server, plain: String): String {
@@ -164,10 +183,11 @@ class ServerStore(dir: File, private val sealer: Sealer) {
 
     private fun unseal(v: String): String {
         if (v.isEmpty()) return ""
-        if (sealer.isLockSealed(v)) return sealer.lockOpen(v) ?: throw LockedException()
-        return dataOpen(v)
+        if (!sealer.isLockSealed(v)) return dataOpen(v)
+        return sealer.lockOpen(v) ?: throw if (sealer.lockEnabled && !sealer.lockOpened) LockedException() else UnreadableException(busy = false)
     }
 
+    /** Throws [LockedException] or [UnreadableException] when it can't be opened. */
     fun tokens(id: String): Tokens {
         val s = get(id) ?: throw IllegalStateException("no server")
         val plain = unseal(s.secret)
@@ -186,10 +206,12 @@ class ServerStore(dir: File, private val sealer: Sealer) {
         save(s.copy(secret = sealed))
     }
 
+    /** Null when there is none. Throws [LockedException] or [UnreadableException] when it can't be opened. */
     fun registration(id: String): Registration? {
         val s = get(id) ?: return null
         if (s.registration.isEmpty()) return null
-        return runCatching { JsonFormat.decodeFromString(Registration.serializer(), unseal(s.registration)) }.getOrNull()
+        val plain = unseal(s.registration)
+        return runCatching { JsonFormat.decodeFromString(Registration.serializer(), plain) }.getOrNull()
     }
 
     fun setRegistration(id: String, r: Registration?) {
@@ -198,23 +220,38 @@ class ServerStore(dir: File, private val sealer: Sealer) {
         update(id) { it.copy(registration = sealed) }
     }
 
-    /** Seals every server's secrets the way they should be now (after the app lock or a background setting changed). */
+    /** [v] sealed the way [seal] does, or as it was when its key is lost: it stays, and may open again. */
+    private fun resealed(v: String, seal: (String) -> String): String =
+        try { seal(unseal(v)) } catch (e: UnreadableException) { if (e.busy) throw e else v }
+
+    /**
+     * Seals every server's secrets the way they should be now (after the app lock or a background setting changed). One
+     * that can't be opened or sealed now stays as it is and doesn't keep the others from it. False: not all of them.
+     */
     @Synchronized
-    fun resealAll() {
-        for (s in list()) {
-            val tok = unseal(s.secret)
-            val reg = unseal(s.registration)
-            update(s.id) { it.copy(secret = sealFor(it, tok), registration = sealFor(it, reg)) }
-        }
+    fun resealAll(): Boolean {
+        var all = true
+        for (s in list()) runCatching {
+            // Only what is sealed the other way: this runs at every unlock.
+            fun right(v: String) = v.isEmpty() || sealer.isLockSealed(v) == (sealer.lockEnabled && !s.background)
+            val tok = if (right(s.secret)) s.secret else resealed(s.secret) { sealFor(s, it) }
+            val reg = if (right(s.registration)) s.registration else resealed(s.registration) { sealFor(s, it) }
+            if (tok != s.secret || reg != s.registration) update(s.id) { it.copy(secret = tok, registration = reg) }
+        }.onFailure { all = false }
+        return all
     }
 
-    /** Turning the app lock off: everything goes back to the data key. Call while still unlocked. */
+    /**
+     * Turning the app lock off: everything goes back to the data key. Call while still unlocked. Throws when that can't
+     * be done now; the lock has to stay on then, or what it sealed would be lost with it.
+     */
     @Synchronized
     fun unsealAll() {
+        fun back(v: String) = if (sealer.isLockSealed(v)) resealed(v) { if (it.isEmpty()) "" else dataSeal(it) } else v
         for (s in list()) {
-            val tok = unseal(s.secret)
-            val reg = unseal(s.registration)
-            update(s.id) { it.copy(secret = if (tok.isEmpty()) "" else dataSeal(tok), registration = if (reg.isEmpty()) "" else dataSeal(reg)) }
+            val tok = back(s.secret)
+            val reg = back(s.registration)
+            if (tok != s.secret || reg != s.registration) update(s.id) { it.copy(secret = tok, registration = reg) }
         }
     }
 }
