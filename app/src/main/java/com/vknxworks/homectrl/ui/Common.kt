@@ -48,6 +48,7 @@ private fun plainText(e: Throwable): String {
         is ApiError.Tls -> Tr.f(R.string.err_tls, a.reason)
         ApiError.Network -> Tr.t(R.string.err_network)
         is ApiError.Unexpected -> Tr.f(R.string.err_unexpected, a.what)
+        ApiError.MaybeDone -> Tr.t(R.string.err_maybe_done)
         ApiError.NoAnswer -> Tr.t(R.string.err_no_answer)
         ApiError.Closed -> Tr.t(R.string.err_closed)
         ApiError.NoRoute -> Tr.t(R.string.err_no_route)

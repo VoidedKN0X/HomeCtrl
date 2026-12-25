@@ -71,7 +71,8 @@ object Rest {
                 if (c in 200..299) return parseJson(String(b)) ?: JsonNull
                 last = ApiError.Status(c, null)
             } catch (e: ApiError) {
-                if (e is ApiError.Status && e.code == 410) throw e
+                // Without an answer the server may have it already: not once more through the other address.
+                if (e is ApiError.Status && e.code == 410 || e is ApiError.MaybeDone) throw e
                 last = e
             }
         }

@@ -70,6 +70,9 @@ sealed class ApiError : Exception() {
     data class Unexpected(val what: String) : ApiError()
     /** The server was reached, but its answer didn't arrive in time. */
     data object NoAnswer : ApiError()
+
+    /** A change went out, but no answer came: it may have been carried out. Not sent again, or a lamp goes on and off. */
+    data object MaybeDone : ApiError()
     /** The connection was made and then closed or cut off without an answer (by the server, or something on the way). */
     data object Closed : ApiError()
     /** The phone's network (or a VPN) knows no way to the address. */
@@ -494,14 +497,22 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
         }
     }
 
+    /** Without an answer to a change that went out, [block] ends in [ApiError.MaybeDone]. */
+    private suspend fun <T> sentOnce(body: Once?, block: suspend () -> T): T = try {
+        block()
+    } catch (e: ApiError) {
+        throw if (body?.sent == true) ApiError.MaybeDone else e
+    }
+
     private suspend fun send(method: String, path: String, body: String?, long: Boolean): Response {
         val u = connect()
         for (attempt in 0..1) {
             val token = token()
             val (_, http, lc) = base ?: throw ApiError.Network
+            val once = body?.let { Once(it.toRequestBody(JSON)) }
             val req = Request.Builder().url(u.resolve(path.trimStart('/')) ?: u).header("Authorization", "Bearer $token")
-                .method(method, body?.toRequestBody(JSON)).build()
-            val r = io { (if (long) lc else http).newCall(req).await() }
+                .method(method, once).build()
+            val r = sentOnce(once) { io { (if (long) lc else http).newCall(req).await() } }
             if (r.code == 401) {
                 r.close()
                 if (attempt == 0 && cachedTokens().expiresAt != 0L) {
@@ -550,8 +561,9 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
     suspend fun postPlain(url: String, body: JsonElement): Pair<Int, ByteArray> {
         connect()
         val (_, http, _) = base ?: throw ApiError.Network
-        val req = Request.Builder().url(url).post(body.toString().toRequestBody(JSON)).build()
-        return io { http.newCall(req).await().use { it.code to it.bytesAtMost(MAX_JSON_BYTES) } }
+        val once = Once(body.toString().toRequestBody(JSON))
+        val req = Request.Builder().url(url).post(once).build()
+        return sentOnce(once) { io { http.newCall(req).await().use { it.code to it.bytesAtMost(MAX_JSON_BYTES) } } }
     }
 
     /** POST a form without a token (auth endpoints). */

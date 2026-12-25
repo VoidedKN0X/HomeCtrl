@@ -292,4 +292,5 @@
     <string name="lock_try_pin">Trotzdem die PIN eingeben</string>
     <string name="err_signin_lost">Die auf diesem Telefon gespeicherte Anmeldung lässt sich nicht mehr öffnen: Ihr sicherer Schlüssel ist weg. Das kann nach einem Telefon-Update passieren oder nachdem du die App-Sperre zurückgesetzt hast. Melde dich neu an; dein Server und die Einstellungen sind noch da.</string>
     <string name="err_storage_busy">Der sichere Speicher des Telefons hat nicht geantwortet, daher konnte die gespeicherte Anmeldung nicht geöffnet werden. Es wurde nichts gelöscht. Versuche es gleich noch einmal. Wenn das öfter passiert, starte das Telefon neu.</string>
+    <string name="err_maybe_done">Der Server hat nicht geantwortet. Es ist nicht bekannt, ob dies ausgeführt wurde. Prüfe es, bevor du es wiederholst.</string>
 </resources>

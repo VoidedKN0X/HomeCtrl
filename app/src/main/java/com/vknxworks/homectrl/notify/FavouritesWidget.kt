@@ -122,7 +122,11 @@ object FavouritesWidget {
             runCatching {
                 val session = c.hub.session(server.id)!!
                 if (call != null && System.currentTimeMillis() - work.getLongExtra("at", 0) <= TAP_MAX_AGE_MS) {
-                    session.postJson("api/services/${call.first}/${call.second}", jo("entity_id" to item.id))
+                    try {
+                        session.postJson("api/services/${call.first}/${call.second}", jo("entity_id" to item.id))
+                    } catch (e: com.vknxworks.homectrl.data.ha.ApiError.MaybeDone) {
+                        // The states below say whether it was done.
+                    }
                     // Home Assistant answers before a lamp has reported back.
                     delay(700)
                 }

@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
+import com.vknxworks.homectrl.data.ha.ApiError
 import com.vknxworks.homectrl.MainActivity
 import com.vknxworks.homectrl.R
 import com.vknxworks.homectrl.container
@@ -58,7 +59,7 @@ class EntityTileService : TileService() {
             val ok = runCatching {
                 val (d, s) = QuickTile.service(c.entity)
                 session!!.postJson("api/services/$d/$s", jo("entity_id" to c.entity))
-            }.isSuccess
+            }.let { it.isSuccess || it.exceptionOrNull() is ApiError.MaybeDone } // Then the state says whether it was done.
             if (!ok) {
                 // No sign-in at hand (signed out, or sealed by the app lock): HomeCtrl opens instead.
                 withContext(Dispatchers.Main) { if (runCatching { container.servers.tokens(c.server) }.isFailure) openApp() else show(reachable = false) }

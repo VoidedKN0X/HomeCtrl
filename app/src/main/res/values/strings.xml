@@ -321,4 +321,5 @@
     <string name="lock_try_pin">Enter the PIN anyway</string>
     <string name="err_signin_lost">The sign-in saved on this phone can\'t be opened any more: its secure key is lost. That can happen after a phone update, or after resetting the app lock. Sign in again; your server and settings are still here.</string>
     <string name="err_storage_busy">The phone\'s secure storage didn\'t answer, so the saved sign-in couldn\'t be opened. Nothing was deleted. Try again in a moment. If this keeps happening, restart the phone.</string>
+    <string name="err_maybe_done">The server didn\'t answer, so it isn\'t known whether this was done. Check first before you do it again.</string>
 </resources>
