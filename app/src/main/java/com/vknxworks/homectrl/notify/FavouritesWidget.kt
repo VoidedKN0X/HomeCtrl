@@ -115,6 +115,8 @@ object FavouritesWidget {
         c.settings.current()
         val server = server(context)
         if (c.vault.enabled || server == null) return draw(context)
+        // Then nobody knows which of several servers this widget shows: a tap could switch something at the wrong one.
+        if (c.settings.safe.unreadable.value && c.servers.list().size > 1) return draw(context, failed = true)
         val entity = work.getStringExtra("entity")
         val item = items(context).firstOrNull { it.id == entity }
         val call = item?.let(Favourites::service)

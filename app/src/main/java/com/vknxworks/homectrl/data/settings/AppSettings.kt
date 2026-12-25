@@ -5,8 +5,6 @@ import androidx.annotation.StringRes
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -16,16 +14,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
+import java.io.File
 import java.io.IOException
 
-val Context.appDataStore: DataStore<Preferences> by preferencesDataStore(name = "homectrl")
+/** Only for [SettingsRepository.safe]: nothing else reads or writes it. */
+private val Context.appDataStore: DataStore<Preferences> by preferencesDataStore(name = "homectrl")
 
 /** How long HomeCtrl can be in the background before the app lock asks again (-1: only after a restart). */
 enum class LockTimeout(@StringRes val label: Int, val millis: Long) {
@@ -90,11 +89,15 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
     private val mapSer = MapSerializer(String.serializer(), String.serializer())
     private val listSer = ListSerializer(String.serializer())
 
-    private val prefs: Flow<Preferences> = context.appDataStore.data.catch { e ->
-        if (e is IOException) emit(emptyPreferences()) else throw e
+    /** The saved settings; while they can't be read, the defaults with everything that hides something on. */
+    val safe = SafePrefs(context.appDataStore, File(context.filesDir, "datastore/homectrl.preferences_pb")) {
+        it[K.hideScreenshots] = true
+        it[K.hideRecents] = true
     }
 
-    private val current = MutableStateFlow(AppSettings())
+    private val prefs: Flow<Preferences> = safe.dataOrCautious
+
+    private val current = MutableStateFlow(safe.cautious.toSettings())
     private val read = MutableStateFlow(false)
 
     val settings: StateFlow<AppSettings> = current
@@ -129,10 +132,10 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         runInBackground = this[K.runInBackground] ?: true,
     )
 
-    /** Saves a change. If the phone's storage fails, the change is dropped instead of closing the app. */
-    suspend fun update(transform: (AppSettings) -> AppSettings) {
-        try {
-            context.appDataStore.edit { p ->
+    /** Saves a change. If the phone's storage fails, the change is dropped instead of closing the app, and this is false. */
+    suspend fun update(transform: (AppSettings) -> AppSettings): Boolean {
+        return try {
+            safe.edit { p ->
                 val s = transform(p.toSettings())
                 p[K.lockTimeout] = s.lockTimeout.name
                 p[K.privateNotifications] = s.privateNotifications
@@ -149,8 +152,10 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
                 p[K.showHidden] = s.showHidden
                 p[K.runInBackground] = s.runInBackground
             }
+            true
         } catch (e: IOException) {
-            // Nothing to do: the settings stay as they were.
+            // The settings stay as they were.
+            false
         }
     }
 }

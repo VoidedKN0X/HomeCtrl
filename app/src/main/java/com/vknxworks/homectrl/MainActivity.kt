@@ -116,7 +116,10 @@ class MainActivity : ComponentActivity() {
             }
             HomeCtrlTheme(dark) {
                 // Nothing of the app is shown while the app lock is locked.
-                AppLockGate { AppRoot() }
+                AppLockGate {
+                    AppRoot()
+                    com.vknxworks.homectrl.ui.components.SettingsNotice(c.settings.safe)
+                }
             }
         }
     }

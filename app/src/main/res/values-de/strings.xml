@@ -293,4 +293,13 @@
     <string name="err_signin_lost">Die auf diesem Telefon gespeicherte Anmeldung lässt sich nicht mehr öffnen: Ihr sicherer Schlüssel ist weg. Das kann nach einem Telefon-Update passieren oder nachdem du die App-Sperre zurückgesetzt hast. Melde dich neu an; dein Server und die Einstellungen sind noch da.</string>
     <string name="err_storage_busy">Der sichere Speicher des Telefons hat nicht geantwortet, daher konnte die gespeicherte Anmeldung nicht geöffnet werden. Es wurde nichts gelöscht. Versuche es gleich noch einmal. Wenn das öfter passiert, starte das Telefon neu.</string>
     <string name="err_maybe_done">Der Server hat nicht geantwortet. Es ist nicht bekannt, ob dies ausgeführt wurde. Prüfe es, bevor du es wiederholst.</string>
+    <string name="settings_unreadable">Deine Einstellungen können nicht gelesen werden</string>
+    <string name="settings_unreadable_body">Die Datei mit deinen Einstellungen ist beschädigt oder leer. Es wurde nichts geändert. Solange sie nicht gelesen werden kann, gelten die Standardeinstellungen, wobei alles eingeschaltet ist, was etwas verbirgt oder schützt, und Änderungen an Einstellungen werden nicht gespeichert.</string>
+    <string name="settings_unreadable_try_again">Erneut versuchen</string>
+    <string name="settings_unreadable_start_over">Neu beginnen</string>
+    <string name="settings_unreadable_still">Die Einstellungen können immer noch nicht gelesen werden.</string>
+    <string name="settings_unreadable_sure">Mit den Standardeinstellungen neu beginnen?</string>
+    <string name="settings_unreadable_sure_body">Deine eigenen Einstellungen musst du neu vornehmen. Optionen wie „In Screenshots verbergen“ sind dann aus. Die beschädigte Datei wird aufbewahrt.</string>
+    <string name="settings_unreadable_back">Zurück</string>
+    <string name="settings_unreadable_failed">Das hat nicht geklappt.</string>
 </resources>

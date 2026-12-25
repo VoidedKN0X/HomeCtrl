@@ -289,4 +289,13 @@
     <string name="err_signin_lost">De aanmelding die op deze telefoon bewaard is, kan niet meer geopend worden: de beveiligde sleutel is weg. Dat kan na een update van de telefoon gebeuren, of nadat je de vergrendeling opnieuw hebt ingesteld. Log opnieuw in; je server en instellingen zijn er nog.</string>
     <string name="err_storage_busy">De beveiligde opslag van de telefoon antwoordde niet, dus de bewaarde aanmelding kon niet geopend worden. Er is niets verwijderd. Probeer het zo meteen opnieuw. Blijft dit gebeuren, herstart dan de telefoon.</string>
     <string name="err_maybe_done">De server gaf geen antwoord, dus het is niet bekend of dit is uitgevoerd. Kijk dat eerst na voor je het opnieuw doet.</string>
+    <string name="settings_unreadable">Je instellingen kunnen niet gelezen worden</string>
+    <string name="settings_unreadable_body">Het bestand met je instellingen is beschadigd of leeg. Er is niets gewijzigd. Zolang het niet gelezen kan worden, gelden de standaardinstellingen, met alles wat iets verbergt of beschermt ingeschakeld, en worden wijzigingen van instellingen niet bewaard.</string>
+    <string name="settings_unreadable_try_again">Opnieuw proberen</string>
+    <string name="settings_unreadable_start_over">Opnieuw beginnen</string>
+    <string name="settings_unreadable_still">De instellingen kunnen nog steeds niet gelezen worden.</string>
+    <string name="settings_unreadable_sure">Opnieuw beginnen met de standaardinstellingen?</string>
+    <string name="settings_unreadable_sure_body">Je moet je eigen instellingen opnieuw maken. Opties zoals \"Verbergen in screenshots\" staan dan uit. Het beschadigde bestand wordt bewaard.</string>
+    <string name="settings_unreadable_back">Terug</string>
+    <string name="settings_unreadable_failed">Dat is niet gelukt.</string>
 </resources>

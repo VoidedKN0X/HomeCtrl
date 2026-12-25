@@ -293,4 +293,13 @@
     <string name="err_signin_lost">La connexion enregistrée sur ce téléphone ne peut plus être ouverte : sa clé sécurisée est perdue. Cela peut arriver après une mise à jour du téléphone ou après la réinitialisation du verrouillage. Reconnectez-vous ; votre serveur et vos réglages sont toujours là.</string>
     <string name="err_storage_busy">Le stockage sécurisé du téléphone n\'a pas répondu, la connexion enregistrée n\'a donc pas pu être ouverte. Rien n\'a été supprimé. Réessayez dans un instant. Si cela continue, redémarrez le téléphone.</string>
     <string name="err_maybe_done">Le serveur n\'a pas répondu : on ne sait pas si l\'action a été effectuée. Vérifiez avant de recommencer.</string>
+    <string name="settings_unreadable">Vos réglages ne peuvent pas être lus</string>
+    <string name="settings_unreadable_body">Le fichier de vos réglages est endommagé ou vide. Rien n\'a été modifié. Tant qu\'il ne peut pas être lu, les réglages par défaut s\'appliquent, avec tout ce qui masque ou protège activé, et les changements de réglages ne sont pas enregistrés.</string>
+    <string name="settings_unreadable_try_again">Réessayer</string>
+    <string name="settings_unreadable_start_over">Recommencer</string>
+    <string name="settings_unreadable_still">Les réglages ne peuvent toujours pas être lus.</string>
+    <string name="settings_unreadable_sure">Recommencer avec les réglages par défaut ?</string>
+    <string name="settings_unreadable_sure_body">Vous devrez refaire vos propres réglages. Les options comme « Masquer dans les captures d\'écran » seront désactivées. Le fichier endommagé est conservé.</string>
+    <string name="settings_unreadable_back">Retour</string>
+    <string name="settings_unreadable_failed">Cela n\'a pas fonctionné.</string>
 </resources>
