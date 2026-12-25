@@ -53,10 +53,16 @@ fun BackupGroup() {
 
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val text = SettingsBackups.export(SettingsBackups.from(c.settings.settings.value, PulseAccent.enabled, PulseAccent.reduceTransparency, BuildConfig.VERSION_NAME, OffsetDateTime.now().toString()))
         val app = context.applicationContext
         // In the app's scope, so leaving Settings right after picking the file doesn't cut the file short.
         c.appScope.launch {
+            // Read now: Android may have ended the app behind its file page. What only counts while yours can't be read isn't yours.
+            val own = c.settings.ownOrNull()
+            if (own == null) {
+                withContext(Dispatchers.Main) { Toast.makeText(app, R.string.settings_unreadable, Toast.LENGTH_LONG).show() }
+                return@launch
+            }
+            val text = SettingsBackups.export(SettingsBackups.from(own, PulseAccent.enabled, PulseAccent.reduceTransparency, BuildConfig.VERSION_NAME, OffsetDateTime.now().toString()))
             val ok = runCatching {
                 withContext(Dispatchers.IO) {
                     app.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) } ?: error("no stream")

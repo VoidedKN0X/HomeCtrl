@@ -13,6 +13,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 - An answer that comes in late no longer changes a newer sign-in. When you signed out while HomeCtrl was registering this phone, the registration could be saved after all; after signing out and in again, a late answer could replace the new sign-in with the old one.
 - When something of the last sign-in can't be deleted, signing out or removing the server now changes nothing and says so, so you can do it again.
 - An unexpected error in HomeCtrl itself now has a name that can be looked up, instead of a shortened one.
+- No settings file is saved while your settings can't be read, and HomeCtrl says so. It would have held the standard settings.
 
 ### Security
 - **The app lock only goes off once that is saved.** On a phone with full storage, turning it off could delete its keys although "off" or the sign-ins behind it weren't saved, and at the next start no PIN opened the lock any more. Now the lock stays on, your PIN keeps working, and HomeCtrl says so.
