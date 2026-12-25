@@ -73,6 +73,8 @@ sealed class ApiError : Exception() {
 
     /** A change went out, but no answer came: it may have been carried out. Not sent again, or a lamp goes on and off. */
     data object MaybeDone : ApiError()
+    /** The server sent a change on to [host], and only a reading arrived there: it wasn't carried out. */
+    data class ChangeRedirected(val host: String) : ApiError()
     /** The connection was made and then closed or cut off without an answer (by the server, or something on the way). */
     data object Closed : ApiError()
     /** The phone's network (or a VPN) knows no way to the address. */
@@ -501,7 +503,14 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
     private suspend fun <T> sentOnce(body: Once?, block: suspend () -> T): T = try {
         block()
     } catch (e: ApiError) {
-        throw if (body?.sent == true) ApiError.MaybeDone else e
+        throw if (body?.sent == true && e !is ApiError.ChangeRedirected) ApiError.MaybeDone else e
+    }
+
+    /** Whatever the answer [r] says: a change that turned into a GET on the way wasn't carried out. */
+    private fun notRedirected(r: Response, method: String) {
+        if (!turnedIntoARead(r, method)) return
+        r.close()
+        throw ApiError.ChangeRedirected(r.request.url.host)
     }
 
     private suspend fun send(method: String, path: String, body: String?, long: Boolean): Response {
@@ -513,6 +522,7 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
             val req = Request.Builder().url(u.resolve(path.trimStart('/')) ?: u).header("Authorization", "Bearer $token")
                 .method(method, once).build()
             val r = sentOnce(once) { io { (if (long) lc else http).newCall(req).await() } }
+            if (once != null) notRedirected(r, method)
             if (r.code == 401) {
                 r.close()
                 if (attempt == 0 && cachedTokens().expiresAt != 0L) {
@@ -563,7 +573,7 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
         val (_, http, _) = base ?: throw ApiError.Network
         val once = Once(body.toString().toRequestBody(JSON))
         val req = Request.Builder().url(url).post(once).build()
-        return sentOnce(once) { io { http.newCall(req).await().use { it.code to it.bytesAtMost(MAX_JSON_BYTES) } } }
+        return sentOnce(once) { io { http.newCall(req).await().use { notRedirected(it, "POST"); it.code to it.bytesAtMost(MAX_JSON_BYTES) } } }
     }
 
     /** POST a form without a token (auth endpoints). */

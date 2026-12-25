@@ -303,4 +303,5 @@
     <string name="settings_unreadable_back">Zurück</string>
     <string name="settings_unreadable_failed">Das hat nicht geklappt.</string>
     <string name="sign_in_not_deleted">Die gespeicherte Anmeldung ist noch auf diesem Telefon: Sie konnte nicht gelöscht werden, meist weil der Speicher voll ist. Schaffe etwas Platz, öffne HomeCtrl erneut und melde dich noch einmal ab.</string>
+    <string name="error_change_redirected">Der Server hat diese Änderung an eine andere Adresse weitergeleitet (%1$s), sie wurde also nicht ausgeführt. Prüfe die Serveradresse in HomeCtrl.</string>
 </resources>

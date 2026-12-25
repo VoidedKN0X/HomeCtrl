@@ -332,4 +332,5 @@
     <string name="settings_unreadable_back">Back</string>
     <string name="settings_unreadable_failed">That didn\'t work.</string>
     <string name="sign_in_not_deleted">The saved sign-in is still on this phone: it couldn\'t be deleted, usually because the storage is full. Free up some space, open HomeCtrl again and sign out once more.</string>
+    <string name="error_change_redirected">The server sent this change on to another address (%1$s), so it wasn\'t carried out. Check the server address in HomeCtrl.</string>
 </resources>

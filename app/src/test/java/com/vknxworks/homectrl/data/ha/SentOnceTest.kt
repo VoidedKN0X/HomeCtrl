@@ -13,7 +13,8 @@ import kotlin.concurrent.thread
 
 /** A server that takes a change and ends the connection without an answer must have got it once, or a lamp goes on and off. */
 class SentOnceTest {
-    private class Hangup {
+    /** [sendOn]: it answers a change with a 302 to an address that says "ok" to anyone. */
+    private class Hangup(sendOn: Boolean = false) {
         val taken = AtomicInteger()
         val server = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
         val url = "http://127.0.0.1:${server.localPort}"
@@ -30,7 +31,9 @@ class SentOnceTest {
                                 if (head[0].startsWith("POST")) {
                                     repeat(head.first { it.startsWith("Content-Length: ") }.substringAfter(": ").toInt()) { r.read() }
                                     taken.incrementAndGet()
-                                    break
+                                    if (!sendOn) break
+                                    c.getOutputStream().write("HTTP/1.1 302 Found\r\nLocation: /elsewhere\r\nContent-Length: 0\r\n\r\n".toByteArray())
+                                    continue
                                 }
                                 val body = if ("auth/providers" in head[0]) """[{"type":"homeassistant"}]""" else "{}"
                                 c.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\n\r\n$body".toByteArray())
@@ -56,6 +59,19 @@ class SentOnceTest {
             assertEquals(1, h.taken.get())
             h.server.close()
         }
+    }
+
+    @Test fun aChangeThatIsSentOnIsNotDone() {
+        val first = Hangup(sendOn = true); val second = Hangup()
+        val s = session(first)
+        assertEquals(ApiError.ChangeRedirected("127.0.0.1"), error { s.postJson("api/services/light/toggle", jo("entity_id" to "light.kitchen")) })
+        assertEquals(1, first.taken.getAndSet(0))
+        val reg = Registration("hook", "", second.url + "/cloud", "", "dev")
+        assertEquals(ApiError.ChangeRedirected("127.0.0.1"), error { Rest.webhook(s, reg, "fire_event", jo("event_type" to "test")) })
+        assertEquals(1, first.taken.get())
+        assertEquals(0, second.taken.get())
+        assertEquals(null, error { s.getJson("api/config") })
+        first.server.close(); second.server.close()
     }
 
     @Test fun aWebhookDoesNotGoToTheSecondAddressAsWell() {

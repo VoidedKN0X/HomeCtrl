@@ -72,7 +72,7 @@ object Rest {
                 last = ApiError.Status(c, null)
             } catch (e: ApiError) {
                 // Without an answer the server may have it already: not once more through the other address.
-                if (e is ApiError.Status && e.code == 410 || e is ApiError.MaybeDone) throw e
+                if (e is ApiError.Status && e.code == 410 || e is ApiError.MaybeDone || e is ApiError.ChangeRedirected) throw e
                 last = e
             }
         }
