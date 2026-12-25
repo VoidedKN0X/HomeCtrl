@@ -349,7 +349,8 @@ class Background(private val c: AppContainer) {
     fun report(id: String) {
         c.appScope.launch {
             val s = c.servers.get(id) ?: return@launch
-            if (!s.reportSensors) return@launch
+            // "Run in the background" can't be read, and it may be off: nothing is reported until it can.
+            if (!s.reportSensors || c.settings.safe.unreadable.value) return@launch
             if (com.vknxworks.homectrl.ui.Net.blocked.value && !com.vknxworks.homectrl.ui.Net.resumed.value) {
                 heldReports += id
                 return@launch
