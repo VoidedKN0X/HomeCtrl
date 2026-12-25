@@ -25,8 +25,8 @@ android {
         minSdk = 35
         targetSdk = 36
         // Bump both to publish a new release (see CHANGELOG.md).
-        versionCode = 12
-        versionName = "0.3.2"
+        versionCode = 13
+        versionName = "0.3.3"
         // 64-bit ARM phones only (arm64-v8a), like every Ctrl app. For a local emulator test only,
         // `-Pctrl.emulatorAbi=x86_64` adds that ABI; CI and releases never set it.
         // The launcher shortcuts (res/xml/shortcuts.xml) name the app's own package.

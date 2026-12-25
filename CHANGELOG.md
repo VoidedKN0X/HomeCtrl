@@ -4,6 +4,18 @@ What changed in each HomeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.3.3 (2026-12-25)
+
+### Fixed
+- **A list of servers that can't be read no longer looks like none.** When reading it failed for a moment, HomeCtrl put it aside, showed its first page, and a server you then added took its place. Now it tries again, says that your servers can't be read, writes nothing until they can, and lets you try again or start over. Only a list that was read and is damaged is put aside, and HomeCtrl says so.
+- **What can't be saved is said.** With full storage, a new sign-in, a changed address or a switch seemed saved and was gone after a restart. HomeCtrl now says that it wasn't saved, and shows what still counts.
+- **A change that Home Assistant's address sends on to another address is no longer taken for done.** HomeCtrl now says that it wasn't carried out.
+- An unexpected error in HomeCtrl itself now has a name that can be looked up, instead of a shortened one.
+
+### Security
+- **The app lock only goes off once that is saved.** On a phone with full storage, turning it off could delete its keys although "off" or the sign-ins behind it weren't saved, and at the next start no PIN opened the lock any more. Now the lock stays on, your PIN keeps working, and HomeCtrl says so.
+- With the last sign-in, a damaged list of servers that was put aside is deleted too. "Forgot PIN?" also deletes it.
+
 ## v0.3.2 (2026-12-25)
 
 Checked before this release was published, on a Samsung Galaxy S9 with a made-up Home Assistant. A build like the released one, updated from 0.3.1 with a sign-in and the app lock on: both were kept, also after a restart. In test builds: signing in on Home Assistant's own page, staying signed in after a restart, signing out while the server took 8 seconds to answer (the sign-in was off the phone before that), signing in again, and signing out with the server off, which held after a restart. With a damaged lock file the PIN kept working and a wrong one was refused; with both copies damaged the app stayed locked. Damaged settings were said, "Try again" worked once the file was good again, and "Start over" kept the sign-in and the app lock. When the server took a tap on the tile and closed the connection without an answer, 0.3.1 sent the tap again and this version sent it once. Not tried: the same with the favourites widget, which sends its taps the same way, a phone with full storage, a sign-in that can't be deleted ("Forgot PIN?" and signing out then were checked with unit tests only), a real Home Assistant, a real fingerprint, and the new texts in German and French.
