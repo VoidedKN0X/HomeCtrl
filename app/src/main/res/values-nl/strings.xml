@@ -300,4 +300,13 @@
     <string name="settings_unreadable_failed">Dat is niet gelukt.</string>
     <string name="sign_in_not_deleted">De bewaarde aanmelding staat nog op deze telefoon: verwijderen lukte niet, meestal omdat de opslag vol is. Maak wat ruimte vrij, open HomeCtrl opnieuw en meld je nog een keer af.</string>
     <string name="error_change_redirected">Niet uitgevoerd: de server stuurde deze wijziging door naar een ander adres (%1$s). Controleer het serveradres in HomeCtrl.</string>
+    <string name="servers_unread">Je servers kunnen niet worden gelezen</string>
+    <string name="servers_unread_body">De lijst met je servers staat op deze telefoon, maar kan nu niet worden gelezen. Er is niets gewijzigd. Tot ze kan worden gelezen, maakt HomeCtrl geen verbinding en bewaart het geen servers.</string>
+    <string name="servers_unread_still">De servers kunnen nog steeds niet worden gelezen.</string>
+    <string name="servers_unread_sure">Opnieuw beginnen zonder je servers?</string>
+    <string name="servers_unread_sure_body">Je moet je servers opnieuw toevoegen en je weer aanmelden. Het bestand dat niet kan worden gelezen, blijft bewaard.</string>
+    <string name="servers_damaged">Voeg je servers opnieuw toe</string>
+    <string name="servers_damaged_body">De lijst met je servers was beschadigd en is niet meer bruikbaar. HomeCtrl heeft het bestand bewaard, maar je moet je servers opnieuw toevoegen en je weer aanmelden.</string>
+    <string name="servers_ok">OK</string>
+    <string name="err_not_saved">Niet bewaard: de telefoon kon het niet opslaan, misschien is de opslag vol. Er is niets gewijzigd.</string>
 </resources>

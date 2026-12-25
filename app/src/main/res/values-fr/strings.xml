@@ -304,4 +304,13 @@
     <string name="settings_unreadable_failed">Cela n\'a pas fonctionné.</string>
     <string name="sign_in_not_deleted">La connexion enregistrée est toujours sur ce téléphone : elle n\'a pas pu être supprimée, le plus souvent parce que le stockage est plein. Libérez de l\'espace, rouvrez HomeCtrl et déconnectez-vous à nouveau.</string>
     <string name="error_change_redirected">Non effectué : le serveur a renvoyé cette modification vers une autre adresse (%1$s). Vérifiez l\'adresse du serveur dans HomeCtrl.</string>
+    <string name="servers_unread">Vos serveurs ne peuvent pas être lus</string>
+    <string name="servers_unread_body">La liste de vos serveurs est sur ce téléphone, mais elle ne peut pas être lue pour le moment. Rien n\'a été modifié. Tant qu\'elle ne peut pas être lue, HomeCtrl ne se connecte pas et n\'enregistre aucun serveur.</string>
+    <string name="servers_unread_still">Les serveurs ne peuvent toujours pas être lus.</string>
+    <string name="servers_unread_sure">Recommencer sans vos serveurs ?</string>
+    <string name="servers_unread_sure_body">Vous devrez ajouter vos serveurs et vous reconnecter. Le fichier illisible est conservé.</string>
+    <string name="servers_damaged">Ajoutez à nouveau vos serveurs</string>
+    <string name="servers_damaged_body">La liste de vos serveurs était endommagée et ne peut pas être utilisée. HomeCtrl a conservé le fichier, mais vous devrez ajouter vos serveurs et vous reconnecter.</string>
+    <string name="servers_ok">OK</string>
+    <string name="err_not_saved">Non enregistré : le téléphone n\'a pas pu l\'écrire, son stockage est peut-être plein. Rien n\'a été modifié.</string>
 </resources>

@@ -8,6 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import java.io.IOException
 import java.nio.file.Files
 
 class ServersTest {
@@ -96,7 +97,7 @@ class ServersTest {
         dir.deleteRecursively()
     }
 
-    private fun why(f: () -> Unit): Exception = try { f(); error("opened") } catch (e: LockedException) { e } catch (e: UnreadableException) { e }
+    private fun why(f: () -> Unit): Exception = try { f(); error("opened") } catch (e: LockedException) { e } catch (e: UnreadableException) { e } catch (e: ListNotSavedException) { e }
 
     @Test
     fun aKeyThatDoesntAnswerOrIsLostChangesNothing() {
@@ -212,5 +213,126 @@ class ServersTest {
         assertTrue(store.get("a")!!.favourites.isEmpty())
         assertTrue(store.removeAll())
         assertTrue(ServerStore(dir, FakeSealer(lock = false, open = true)).list().isEmpty())
+    }
+
+    /** A read that fails for a moment: the servers are there, and nothing was put aside. */
+    @Test
+    fun aReadThatFailsOnceIsTriedAgain() = inFolderWithAServer { dir, before ->
+        var fails = 1
+        val store = ServerStore(dir, FakeSealer(lock = false, open = true)) { if (fails-- > 0) throw IOException("later") else it.readBytes() }
+        assertEquals(before, store.list())
+        assertEquals(ServerStore.Trouble.NONE, store.trouble.value)
+        assertTrue(aside(dir).isEmpty())
+    }
+
+    /** While it can't be read, no change may take the place of the servers that are in it. */
+    @Test
+    fun aListThatCannotBeReadIsNeverWrittenOver() = inFolderWithAServer { dir, before ->
+        val file = java.io.File(dir, "servers.json")
+        val saved = file.readText()
+        var broken = true
+        val store = ServerStore(dir, FakeSealer(lock = false, open = true)) { if (broken) throw IOException("no") else it.readBytes() }
+        assertEquals(ServerStore.Trouble.UNREAD, store.trouble.value)
+        assertTrue(store.list().isEmpty())
+        assertEquals(ApiError.NotSaved, ApiError.from(why { store.add(Server(id = "b"), Tokens("x", "y", 0)) }))
+        assertEquals(null, store.update("a") { it.copy(name = "z") })
+        assertFalse(store.updateOrKeep("a") { it.copy(name = "z") })
+        assertFalse(store.remove("a"))
+        assertFalse(store.signOut("a"))
+        // The lock has to stay on: what it sealed isn't known.
+        assertFalse(store.resealAll())
+        assertTrue(why { store.unsealAll() } is ListNotSavedException)
+        assertFalse(store.tryAgain())
+        assertEquals(saved, file.readText())
+        assertTrue(aside(dir).isEmpty())
+
+        broken = false
+        assertTrue(store.tryAgain())
+        assertEquals(before, store.list())
+        assertEquals(ServerStore.Trouble.NONE, store.trouble.value)
+        store.add(Server(id = "b"), Tokens("x", "y", 0))
+        assertEquals(listOf("a", "b"), ServerStore(dir, FakeSealer(lock = false, open = true)).list().map { it.id })
+    }
+
+    @Test
+    fun startingOverKeepsTheFileUntilTheLastSignInGoes() = inFolderWithAServer { dir, _ ->
+        val saved = java.io.File(dir, "servers.json").readText()
+        val store = ServerStore(dir, FakeSealer(lock = false, open = true)) { throw IOException("no") }
+        assertTrue(store.startOver())
+        assertEquals(ServerStore.Trouble.NONE, store.trouble.value)
+        assertEquals(saved, aside(dir).single().readText())
+        val next = ServerStore(dir, FakeSealer(lock = false, open = true))
+        assertEquals(ServerStore.Trouble.NONE, next.trouble.value)
+        next.add(Server(id = "b"), Tokens("x", "y", 0))
+        next.add(Server(id = "c"), Tokens("x", "y", 0))
+        assertTrue(next.signOut("b"))
+        assertEquals(1, aside(dir).size)
+        assertTrue(next.remove("c"))
+        assertTrue(aside(dir).isEmpty())
+    }
+
+    /** "Forgot PIN?" also works on a list that can't be read, and leaves no sign-in behind. */
+    @Test
+    fun everythingCanBeRemovedWithoutReadingIt() = inFolderWithAServer { dir, _ ->
+        java.io.File(dir, "servers.json.unreadable-1").writeText("old")
+        val store = ServerStore(dir, FakeSealer(lock = true, open = false)) { throw IOException("no") }
+        assertTrue(store.removeAll())
+        assertEquals(ServerStore.Trouble.NONE, store.trouble.value)
+        assertTrue(aside(dir).isEmpty())
+        assertEquals("[]", java.io.File(dir, "servers.json").readText())
+    }
+
+    /** Said again at each start until a server is added: the first one may have been in the background. */
+    @Test
+    fun aDamagedListIsSaidUntilAServerIsAdded() {
+        val dir = Files.createTempDirectory("servers").toFile()
+        java.io.File(dir, "servers.json").writeText("[{")
+        fun start() = ServerStore(dir, FakeSealer(lock = false, open = true))
+        assertEquals(ServerStore.Trouble.DAMAGED, start().trouble.value)
+        val store = start()
+        assertEquals(ServerStore.Trouble.DAMAGED, store.trouble.value)
+        store.dismissDamaged()
+        assertEquals(ServerStore.Trouble.NONE, store.trouble.value)
+        store.add(Server(id = "a"), Tokens("x", "y", 0))
+        assertEquals(ServerStore.Trouble.NONE, start().trouble.value)
+        dir.deleteRecursively()
+    }
+
+    /** With a full storage the lock can't go off, or its sign-ins would be lost with it. */
+    @Test
+    fun theLockStaysWhenItsSignInsCannotBeSaved() {
+        val dir = Files.createTempDirectory("servers").toFile()
+        val store = ServerStore(dir, FakeSealer(lock = true, open = true))
+        store.add(Server(id = "a", internalUrl = "http://h:8123"), Tokens("access", "refresh", 0))
+        val before = store.list()
+        dir.setWritable(false)
+        try {
+            assertTrue("the folder can still be written to", runCatching { java.io.File(dir, "probe").createNewFile() }.isFailure)
+            assertTrue(why { store.unsealAll() } is ListNotSavedException)
+            assertEquals(ApiError.NotSaved, ApiError.from(why { store.add(Server(id = "b"), Tokens("x", "y", 0)) }))
+            assertEquals(before, store.list())
+        } finally {
+            dir.setWritable(true)
+        }
+        store.unsealAll()
+        assertTrue(before != store.list())
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun anUnexpectedErrorHasANameThatAReleaseKeeps() {
+        class Mine : IllegalStateException()
+        assertEquals("IllegalStateException", ApiError.kindOf(Mine()))
+        assertEquals("NullPointerException", ApiError.kindOf(NullPointerException()))
+    }
+
+    private fun aside(dir: java.io.File) = dir.listFiles()!!.filter { ".unreadable-" in it.name }
+
+    private fun inFolderWithAServer(test: (java.io.File, List<Server>) -> Unit) {
+        val dir = Files.createTempDirectory("servers").toFile()
+        val first = ServerStore(dir, FakeSealer(lock = false, open = true))
+        first.add(Server(id = "a", internalUrl = "http://h:8123"), Tokens("access", "refresh", 0))
+        test(dir, first.list())
+        dir.deleteRecursively()
     }
 }

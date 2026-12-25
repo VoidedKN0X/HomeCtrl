@@ -106,9 +106,11 @@ fun ServerScreen(id: String) {
         }
     }
 
+    suspend fun notSaved() = withContext(Dispatchers.Main) { toast(context, Tr.t(R.string.err_not_saved)) }
+
     fun update(f: (com.vknxworks.homectrl.data.ha.Server) -> com.vknxworks.homectrl.data.ha.Server) {
         c.appScope.launch {
-            c.servers.update(id, f)
+            if (!c.servers.updateOrKeep(id, f)) notSaved()
             c.backgroundChanged()
         }
     }
@@ -122,7 +124,7 @@ fun ServerScreen(id: String) {
         c.appScope.launch {
             try {
                 c.background.ensureRegistration(id)
-                c.servers.update(id) { set(it, true) }
+                if (!c.servers.updateOrKeep(id) { set(it, true) }) notSaved()
                 c.backgroundChanged()
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) { toast(context, Tr.f(R.string.couldnt_register, errorText(e))) }
@@ -174,11 +176,14 @@ fun ServerScreen(id: String) {
                             refused = true
                         } else {
                             c.appScope.launch {
-                                c.servers.update(id) { it.copy(name = name.trim(), internalUrl = ln.orEmpty(), externalUrl = rn.orEmpty()) }
+                                if (!c.servers.updateOrKeep(id) { it.copy(name = name.trim(), internalUrl = ln.orEmpty(), externalUrl = rn.orEmpty()) }) {
+                                    notSaved()
+                                    return@launch
+                                }
+                                withContext(Dispatchers.Main) { toast(context, Tr.t(R.string.saved)) }
                                 c.hub.restartAll()
                                 c.backgroundChanged()
                             }
-                            toast(context, Tr.t(R.string.saved))
                         }
                     }, modifier = Modifier.fillMaxWidth())
                 }

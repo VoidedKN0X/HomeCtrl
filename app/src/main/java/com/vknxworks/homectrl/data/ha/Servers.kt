@@ -8,6 +8,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import java.io.File
+import java.io.IOException
 import java.net.URI
 import java.util.Base64
 
@@ -112,24 +113,89 @@ interface Sealer {
     val dataBusy: Boolean
 }
 
-/** Your servers, in `servers.json`. Every change is written at once and announced through [servers]. */
-class ServerStore(dir: File, private val sealer: Sealer) {
-    private val file = File(dir, "servers.json")
-    private val tmp = File(dir, "servers.json.tmp")
+/** The list of servers couldn't be saved, or not be read, so a change to it isn't kept. Nothing was changed. */
+class ListNotSavedException : IOException("the servers weren't saved")
+
+/**
+ * Your servers, in `servers.json`. Every change is written at once and announced through [servers].
+ *
+ * "Can't be read" is never "no servers": while a read fails, [trouble] says so and nothing is written, or one new server
+ * would take the place of all the others. Only a file that was read and makes no sense is put aside.
+ */
+class ServerStore(
+    dir: File,
+    private val sealer: Sealer,
+    private val readFile: (File) -> ByteArray = File::readBytes,
+) {
+    /** [UNREAD]: the file is there, but reading it fails. [DAMAGED]: it was read, made no sense and is kept aside. */
+    enum class Trouble { NONE, UNREAD, DAMAGED }
+
+    private val file = File(dir, FILE)
+    private val tmp = File(dir, "$FILE.tmp")
     private val ser = ListSerializer(Server.serializer())
-    private val _servers = MutableStateFlow(read())
+    private val _trouble = MutableStateFlow(Trouble.NONE)
+    val trouble: StateFlow<Trouble> = _trouble
+    private val _servers = MutableStateFlow(read(tries = 3) ?: emptyList())
 
     val servers: StateFlow<List<Server>> = _servers
 
-    private fun read(): List<Server> {
-        if (!file.exists()) return emptyList()
-        return runCatching { JsonFormat.decodeFromString(ser, file.readText()) }.getOrElse {
-            // Damaged: kept, or the next change would take its place.
-            var time = System.currentTimeMillis()
-            while (File(file.path + ".unreadable-$time").exists()) time++
-            file.renameTo(File(file.path + ".unreadable-$time"))
-            emptyList()
+    /** Null when it can't be read now; [trouble] is set. */
+    private fun read(tries: Int): List<Server>? {
+        var bytes: ByteArray? = null
+        for (n in 1..tries) {
+            if (!file.exists()) {
+                // Put aside at an earlier start, and no server added since: said again, that start may have been in the background.
+                if (asides().isNotEmpty()) _trouble.value = Trouble.DAMAGED
+                return emptyList()
+            }
+            bytes = try { readFile(file) } catch (_: IOException) { null }
+            if (bytes != null) break
+            // A read can fail for a moment.
+            if (n < tries) Thread.sleep(80)
         }
+        if (bytes == null) {
+            _trouble.value = Trouble.UNREAD
+            return null
+        }
+        val list = runCatching { JsonFormat.decodeFromString(ser, bytes.decodeToString()) }.getOrNull()
+        if (list != null) return list
+        // Damaged: kept, or the next change would take its place. Not moved: then nothing may be written either.
+        val moved = file.renameTo(aside())
+        _trouble.value = if (moved) Trouble.DAMAGED else Trouble.UNREAD
+        return if (moved) emptyList() else null
+    }
+
+    private fun asides(): List<File> = file.absoluteFile.parentFile?.listFiles { f -> f.name.startsWith(FILE + ASIDE) }.orEmpty().toList()
+
+    private fun aside(): File {
+        var time = System.currentTimeMillis()
+        while (File(file.path + "$ASIDE$time").exists()) time++
+        return File(file.path + "$ASIDE$time")
+    }
+
+    /** "Try again", and before each change: true when the list was read. */
+    @Synchronized
+    fun tryAgain(): Boolean {
+        if (_trouble.value != Trouble.UNREAD) return true
+        val list = read(tries = 1) ?: return false
+        if (_trouble.value == Trouble.UNREAD) _trouble.value = Trouble.NONE
+        _servers.value = list
+        return true
+    }
+
+    /** You have read that the list was damaged. */
+    fun dismissDamaged() {
+        _trouble.compareAndSet(Trouble.DAMAGED, Trouble.NONE)
+    }
+
+    /** "Start over", the user's own choice: what can't be read is put aside. False: nothing changed. */
+    @Synchronized
+    fun startOver(): Boolean {
+        if (tryAgain()) return true
+        if (file.exists() && !file.renameTo(aside())) return false
+        if (!writeOrKeep(emptyList())) return false
+        _trouble.value = Trouble.NONE
+        return true
     }
 
     @Synchronized
@@ -142,35 +208,56 @@ class ServerStore(dir: File, private val sealer: Sealer) {
     fun list(): List<Server> = _servers.value
     fun get(id: String): Server? = _servers.value.firstOrNull { it.id == id }
 
+    /** Throws [ListNotSavedException], with everything as it was, when it can't be saved. */
     @Synchronized
     fun save(s: Server) {
+        if (!tryAgain()) throw ListNotSavedException()
         val l = _servers.value.toMutableList()
         val i = l.indexOfFirst { it.id == s.id }
         if (i >= 0) l[i] = s else l += s
-        write(l)
+        if (!writeOrKeep(l)) throw ListNotSavedException()
     }
 
+    /** Null when there is no such server. What can't be saved now counts until HomeCtrl stops: newer tokens still work then. */
     @Synchronized
-    fun update(id: String, f: (Server) -> Server): Server? {
+    fun update(id: String, f: (Server) -> Server): Server? = change(id, f)?.first
+
+    /** The same for what you changed yourself. False: it isn't saved, and nothing changed. */
+    @Synchronized
+    fun updateOrKeep(id: String, f: (Server) -> Server): Boolean {
+        val old = _servers.value
+        val saved = change(id, f)?.second ?: return false
+        if (!saved) _servers.value = old
+        return saved
+    }
+
+    private fun change(id: String, f: (Server) -> Server): Pair<Server, Boolean>? {
+        if (!tryAgain()) return null
         val l = _servers.value.toMutableList()
         val i = l.indexOfFirst { it.id == id }
         if (i < 0) return null
         l[i] = f(l[i])
-        write(l)
-        return l[i]
+        return l[i] to write(l)
     }
 
     @Synchronized
-    fun remove(id: String): Boolean = writeOrKeep(_servers.value.filter { it.id != id })
+    fun remove(id: String): Boolean = tryAgain() && writeOrKeep(_servers.value.filter { it.id != id }) && dropAsides()
 
+    /** For "Forgot PIN?": also when the list can't be read. */
     @Synchronized
-    fun removeAll(): Boolean = writeOrKeep(emptyList())
+    fun removeAll(): Boolean = writeOrKeep(emptyList()) && dropAsides().also { if (it) _trouble.value = Trouble.NONE }
 
     /** The sign-in of a server goes, and what was chosen with it. False: it is still there. */
     @Synchronized
-    fun signOut(id: String): Boolean = writeOrKeep(
+    fun signOut(id: String): Boolean = tryAgain() && writeOrKeep(
         _servers.value.map { if (it.id == id) it.copy(secret = "", registration = "", favourites = emptyList(), notifyTarget = false, reportSensors = false) else it },
-    )
+    ) && dropAsides()
+
+    /** With the last sign-in, what was put aside goes too: it holds sign-ins. False: something is left. */
+    private fun dropAsides(): Boolean {
+        if (_servers.value.any { it.signedIn }) return true
+        return asides().count { !it.delete() } == 0
+    }
 
     /** For what has to be gone from the phone: when it can't be saved, everything stays as it was. */
     private fun writeOrKeep(list: List<Server>): Boolean {
@@ -252,13 +339,14 @@ class ServerStore(dir: File, private val sealer: Sealer) {
      */
     @Synchronized
     fun resealAll(): Boolean {
+        if (!tryAgain()) return false
         var all = true
         for (s in list()) runCatching {
             // Only what is sealed the other way: this runs at every unlock.
             fun right(v: String) = v.isEmpty() || sealer.isLockSealed(v) == (sealer.lockEnabled && !s.background)
             val tok = if (right(s.secret)) s.secret else resealed(s.secret) { sealFor(s, it) }
             val reg = if (right(s.registration)) s.registration else resealed(s.registration) { sealFor(s, it) }
-            if (tok != s.secret || reg != s.registration) update(s.id) { it.copy(secret = tok, registration = reg) }
+            if (tok != s.secret || reg != s.registration) if (!updateOrKeep(s.id) { it.copy(secret = tok, registration = reg) }) all = false
         }.onFailure { all = false }
         return all
     }
@@ -269,12 +357,19 @@ class ServerStore(dir: File, private val sealer: Sealer) {
      */
     @Synchronized
     fun unsealAll() {
+        // Not read, or not saved: the lock that sealed them has to stay.
+        if (!tryAgain()) throw ListNotSavedException()
         fun back(v: String) = if (sealer.isLockSealed(v)) resealed(v) { if (it.isEmpty()) "" else dataSeal(it) } else v
         for (s in list()) {
             val tok = back(s.secret)
             val reg = back(s.registration)
-            if (tok != s.secret || reg != s.registration) update(s.id) { it.copy(secret = tok, registration = reg) }
+            if (tok != s.secret || reg != s.registration) if (!updateOrKeep(s.id) { it.copy(secret = tok, registration = reg) }) throw ListNotSavedException()
         }
+    }
+
+    private companion object {
+        const val FILE = "servers.json"
+        const val ASIDE = ".unreadable-"
     }
 }
 

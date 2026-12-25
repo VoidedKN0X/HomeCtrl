@@ -333,4 +333,13 @@
     <string name="settings_unreadable_failed">That didn\'t work.</string>
     <string name="sign_in_not_deleted">The saved sign-in is still on this phone: it couldn\'t be deleted, usually because the storage is full. Free up some space, open HomeCtrl again and sign out once more.</string>
     <string name="error_change_redirected">Not carried out: the server sent this change on to another address (%1$s). Check the server address in HomeCtrl.</string>
+    <string name="servers_unread">Your servers can\'t be read</string>
+    <string name="servers_unread_body">The list of your servers is on this phone, but it can\'t be read right now. Nothing was changed. Until it can be read, HomeCtrl doesn\'t connect and doesn\'t save servers.</string>
+    <string name="servers_unread_still">The servers still can\'t be read.</string>
+    <string name="servers_unread_sure">Start over without your servers?</string>
+    <string name="servers_unread_sure_body">You\'ll have to add your servers and sign in again. The file that can\'t be read is kept.</string>
+    <string name="servers_damaged">Add your servers again</string>
+    <string name="servers_damaged_body">The list of your servers was damaged and can\'t be used. HomeCtrl kept the file, but you\'ll have to add your servers and sign in again.</string>
+    <string name="servers_ok">OK</string>
+    <string name="err_not_saved">Not saved: the phone couldn\'t write it down, its storage may be full. Nothing was changed.</string>
 </resources>

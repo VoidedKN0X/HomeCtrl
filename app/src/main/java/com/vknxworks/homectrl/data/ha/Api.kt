@@ -58,6 +58,8 @@ sealed class ApiError : Exception() {
     data object SignInLost : ApiError()
     /** The saved sign-in can't be opened now (the phone's secure storage doesn't answer): try again. */
     data object StorageBusy : ApiError()
+    /** The list of servers can't be saved on this phone (storage full), or not be read now. */
+    data object NotSaved : ApiError()
     data object NotHomeAssistant : ApiError()
     data object UntrustedCertificate : ApiError()
     data object PinMismatch : ApiError()
@@ -95,9 +97,14 @@ sealed class ApiError : Exception() {
         this is NoAnswer || this is Closed || this is NoRoute || this is Interrupted
 
     companion object {
+        /** The nearest of Java's or Android's own kinds of error: HomeCtrl's own names are shortened in a release. */
+        internal fun kindOf(e: Throwable): String =
+            generateSequence<Class<*>>(e.javaClass) { it.superclass }.first { c -> c.name.startsWith("java") || c.name.startsWith("android.") }.simpleName
+
         fun from(e: Throwable): ApiError {
             if (e is ApiError) return e
             if (e is LockedException) return Locked
+            if (e is ListNotSavedException) return NotSaved
             if (e is UnreadableException) return if (e.busy) StorageBusy else SignInLost
             if (e is kotlinx.coroutines.TimeoutCancellationException) return Timeout
             var c: Throwable? = e
@@ -125,7 +132,7 @@ sealed class ApiError : Exception() {
                 c = c.cause.takeIf { it !== c }
             }
             // Only a failure of the network is called that: anything else would send you looking in the wrong place.
-            return if (generateSequence(e) { x -> x.cause.takeIf { it !== x } }.take(10).any { it is IOException }) Network else Unexpected(e.javaClass.simpleName)
+            return if (generateSequence(e) { x -> x.cause.takeIf { it !== x } }.take(10).any { it is IOException }) Network else Unexpected(kindOf(e))
         }
     }
 }

@@ -118,6 +118,7 @@ class MainActivity : ComponentActivity() {
                 // Nothing of the app is shown while the app lock is locked.
                 AppLockGate {
                     AppRoot()
+                    com.vknxworks.homectrl.ui.components.ServersNotice(c)
                     com.vknxworks.homectrl.ui.components.SettingsNotice(c.settings.safe)
                 }
             }

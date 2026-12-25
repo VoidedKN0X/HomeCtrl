@@ -304,4 +304,13 @@
     <string name="settings_unreadable_failed">Das hat nicht geklappt.</string>
     <string name="sign_in_not_deleted">Die gespeicherte Anmeldung ist noch auf diesem Telefon: Sie konnte nicht gelöscht werden, meist weil der Speicher voll ist. Schaffe etwas Platz, öffne HomeCtrl erneut und melde dich noch einmal ab.</string>
     <string name="error_change_redirected">Nicht ausgeführt: Der Server hat diese Änderung an eine andere Adresse weitergeleitet (%1$s). Prüfe die Serveradresse in HomeCtrl.</string>
+    <string name="servers_unread">Deine Server können nicht gelesen werden</string>
+    <string name="servers_unread_body">Die Liste deiner Server ist auf diesem Telefon, kann aber gerade nicht gelesen werden. Es wurde nichts geändert. Bis sie gelesen werden kann, verbindet sich HomeCtrl nicht und speichert keine Server.</string>
+    <string name="servers_unread_still">Die Server können immer noch nicht gelesen werden.</string>
+    <string name="servers_unread_sure">Ohne deine Server neu anfangen?</string>
+    <string name="servers_unread_sure_body">Du musst deine Server neu hinzufügen und dich wieder anmelden. Die Datei, die nicht gelesen werden kann, bleibt erhalten.</string>
+    <string name="servers_damaged">Füge deine Server neu hinzu</string>
+    <string name="servers_damaged_body">Die Liste deiner Server war beschädigt und ist nicht mehr brauchbar. HomeCtrl hat die Datei behalten, aber du musst deine Server neu hinzufügen und dich wieder anmelden.</string>
+    <string name="servers_ok">OK</string>
+    <string name="err_not_saved">Nicht gespeichert: Das Telefon konnte es nicht speichern, vielleicht ist der Speicher voll. Es wurde nichts geändert.</string>
 </resources>
