@@ -132,8 +132,7 @@ fun ServerScreen(id: String) {
 
     fun signOut(remove: Boolean) {
         c.appScope.launch {
-            c.signOut(id, remove)
-            withContext(Dispatchers.Main) {
+            if (c.signOut(id, remove)) withContext(Dispatchers.Main) {
                 toast(context, Tr.t(if (remove) R.string.server_removed else R.string.signed_out))
                 nav.home()
             }

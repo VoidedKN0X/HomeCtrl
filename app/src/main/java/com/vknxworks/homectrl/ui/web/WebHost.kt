@@ -601,8 +601,7 @@ class WebHost(private val c: AppContainer) {
     private fun signOutFromPage() {
         val id = serverId ?: return
         c.appScope.launch {
-            c.signOut(id, remove = false)
-            withContext(Dispatchers.Main) { toast(c.context, Tr.t(R.string.signed_out)) }
+            if (c.signOut(id, remove = false)) withContext(Dispatchers.Main) { toast(c.context, Tr.t(R.string.signed_out)) }
         }
     }
 

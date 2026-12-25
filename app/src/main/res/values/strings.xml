@@ -331,4 +331,5 @@
     <string name="settings_unreadable_sure_body">Your own settings have to be made again. Options such as \"Hide in screenshots\" will be off. The damaged file is kept.</string>
     <string name="settings_unreadable_back">Back</string>
     <string name="settings_unreadable_failed">That didn\'t work.</string>
+    <string name="sign_in_not_deleted">The saved sign-in is still on this phone: it couldn\'t be deleted, usually because the storage is full. Free up some space, open HomeCtrl again and sign out once more.</string>
 </resources>

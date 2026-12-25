@@ -463,7 +463,7 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
         if (access.isEmpty()) throw ApiError.NotHomeAssistant
         val nt = Tokens(access, t.refreshToken, nowSecs() + (v["expires_in"].long ?: 1800))
         tokens = nt
-        store?.let { runCatching { it.setTokens(server.id, nt) } }
+        store?.let { runCatching { it.renewTokens(server.id, nt) } }
         access
     }
 

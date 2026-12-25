@@ -172,4 +172,45 @@ class ServersTest {
         assertEquals("[{\"id\":", dir.listFiles()!!.single { it.name.startsWith("servers.json.unreadable") }.readText())
         dir.deleteRecursively()
     }
+
+    /** A connection that was still renewing its tokens while you signed out. */
+    @Test
+    fun lateTokensDoNotBringASignInBack() {
+        val store = ServerStore(Files.createTempDirectory("servers").toFile(), FakeSealer(lock = false, open = true))
+        store.add(Server(id = "a", internalUrl = "http://h:8123"), Tokens("access", "refresh", 0))
+        store.renewTokens("a", Tokens("new", "refresh", 0))
+        assertEquals("new", store.tokens("a").accessToken)
+        assertTrue(store.signOut("a"))
+        store.renewTokens("a", Tokens("late", "refresh", 0))
+        assertEquals("", store.get("a")!!.secret)
+        assertTrue(store.remove("a"))
+        store.renewTokens("a", Tokens("late", "refresh", 0))
+        assertTrue(store.list().isEmpty())
+    }
+
+    /** With a full storage: "Forgot PIN?" may not take the lock off a sign-in that is still there. */
+    @Test
+    fun aSignInThatCannotBeDeletedIsNotCalledGone() {
+        val dir = Files.createTempDirectory("servers").toFile()
+        val store = ServerStore(dir, FakeSealer(lock = false, open = true))
+        store.add(Server(id = "a", internalUrl = "http://h:8123", favourites = listOf("light.a")), Tokens("access", "refresh", 0))
+        val before = store.list()
+        dir.setWritable(false)
+        try {
+            // As root, or on a disk that doesn't care, this test would say nothing.
+            assertTrue("the folder can still be written to", runCatching { java.io.File(dir, "probe").createNewFile() }.isFailure)
+            assertFalse(store.removeAll())
+            assertFalse(store.remove("a"))
+            assertFalse(store.signOut("a"))
+            assertEquals(before, store.list())
+            assertEquals(before, ServerStore(dir, FakeSealer(lock = false, open = true)).list())
+        } finally {
+            dir.setWritable(true)
+        }
+        assertTrue(store.signOut("a"))
+        assertEquals("", store.get("a")!!.secret)
+        assertTrue(store.get("a")!!.favourites.isEmpty())
+        assertTrue(store.removeAll())
+        assertTrue(ServerStore(dir, FakeSealer(lock = false, open = true)).list().isEmpty())
+    }
 }

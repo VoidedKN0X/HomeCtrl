@@ -298,4 +298,5 @@
     <string name="settings_unreadable_sure_body">Je moet je eigen instellingen opnieuw maken. Opties zoals \"Verbergen in screenshots\" staan dan uit. Het beschadigde bestand wordt bewaard.</string>
     <string name="settings_unreadable_back">Terug</string>
     <string name="settings_unreadable_failed">Dat is niet gelukt.</string>
+    <string name="sign_in_not_deleted">De bewaarde aanmelding staat nog op deze telefoon: verwijderen lukte niet, meestal omdat de opslag vol is. Maak wat ruimte vrij, open HomeCtrl opnieuw en meld je nog een keer af.</string>
 </resources>

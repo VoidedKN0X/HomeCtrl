@@ -114,8 +114,13 @@ class AppContainer(val context: Context) {
      * are removed from this phone and the lock turned off. Nothing changes in Home Assistant itself.
      */
     suspend fun forgetEverything() {
-        for (s in servers.list()) forgetServerData(s.id)
-        servers.removeAll()
+        val ids = servers.list().map { it.id }
+        // The lock only goes once the sign-ins behind it are gone.
+        if (!servers.removeAll()) {
+            sayNotDeleted()
+            return
+        }
+        ids.forEach { runCatching { forgetServerData(it) } }
         vault.disable()
         AppLock.markUnlocked()
         background.apply()
@@ -133,16 +138,26 @@ class AppContainer(val context: Context) {
 
     /**
      * Signs out of a server ([remove]: and forgets it): the sign-in is revoked at Home Assistant when it can be
-     * reached, and everything its pages stored on this phone is deleted.
+     * reached, and everything its pages stored on this phone is deleted. False, after saying so: the sign-in is still there.
      */
-    suspend fun signOut(id: String, remove: Boolean) {
+    suspend fun signOut(id: String, remove: Boolean): Boolean {
         val tk = runCatching { servers.tokens(id) }.getOrNull()
         val session = hub.session(id)
-        if (tk != null && session != null && tk.refreshToken.isNotEmpty()) runCatching { session.connect(); Rest.revoke(session, tk.refreshToken) }
+        // On the phone first: when that doesn't work nothing has changed, and the sign-in isn't ended behind your back.
+        if (!(if (remove) servers.remove(id) else servers.signOut(id))) {
+            sayNotDeleted()
+            return false
+        }
         forgetServerData(id)
-        if (remove) servers.remove(id) else servers.update(id) { it.copy(secret = "", registration = "", favourites = emptyList(), notifyTarget = false, reportSensors = false) }
         backgroundChanged()
         com.vknxworks.homectrl.notify.FavouritesWidget.changed(context)
+        // Without an answer you're still signed out here.
+        if (tk != null && session != null && tk.refreshToken.isNotEmpty()) runCatching { session.connect(); Rest.revoke(session, tk.refreshToken) }
+        return true
+    }
+
+    private suspend fun sayNotDeleted() = kotlinx.coroutines.withContext(Dispatchers.Main) {
+        android.widget.Toast.makeText(context, R.string.sign_in_not_deleted, android.widget.Toast.LENGTH_LONG).show()
     }
 
     fun onLocked() {

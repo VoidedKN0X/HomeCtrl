@@ -133,9 +133,10 @@ class ServerStore(dir: File, private val sealer: Sealer) {
     }
 
     @Synchronized
-    private fun write(list: List<Server>) {
-        runCatching { SealedFile.writeAtomic(file, tmp, JsonFormat.encodeToString(ser, list).toByteArray()) }
+    private fun write(list: List<Server>): Boolean {
+        val saved = runCatching { SealedFile.writeAtomic(file, tmp, JsonFormat.encodeToString(ser, list).toByteArray()) }.isSuccess
         _servers.value = list
+        return saved
     }
 
     fun list(): List<Server> = _servers.value
@@ -160,10 +161,24 @@ class ServerStore(dir: File, private val sealer: Sealer) {
     }
 
     @Synchronized
-    fun remove(id: String) = write(_servers.value.filter { it.id != id })
+    fun remove(id: String): Boolean = writeOrKeep(_servers.value.filter { it.id != id })
 
     @Synchronized
-    fun removeAll() = write(emptyList())
+    fun removeAll(): Boolean = writeOrKeep(emptyList())
+
+    /** The sign-in of a server goes, and what was chosen with it. False: it is still there. */
+    @Synchronized
+    fun signOut(id: String): Boolean = writeOrKeep(
+        _servers.value.map { if (it.id == id) it.copy(secret = "", registration = "", favourites = emptyList(), notifyTarget = false, reportSensors = false) else it },
+    )
+
+    /** For what has to be gone from the phone: when it can't be saved, everything stays as it was. */
+    private fun writeOrKeep(list: List<Server>): Boolean {
+        val old = _servers.value
+        if (write(list)) return true
+        _servers.value = old
+        return false
+    }
 
     // ------------------------------------------------------------ sealing
 
@@ -192,6 +207,13 @@ class ServerStore(dir: File, private val sealer: Sealer) {
         val s = get(id) ?: throw IllegalStateException("no server")
         val plain = unseal(s.secret)
         return runCatching { JsonFormat.decodeFromString(Tokens.serializer(), plain) }.getOrDefault(Tokens())
+    }
+
+    /** Newer tokens for the same sign-in. Signed out meanwhile: they don't bring it back. */
+    @Synchronized
+    fun renewTokens(id: String, t: Tokens) {
+        if (get(id)?.secret.isNullOrEmpty()) return
+        setTokens(id, t)
     }
 
     fun setTokens(id: String, t: Tokens) {

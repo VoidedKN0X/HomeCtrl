@@ -302,4 +302,5 @@
     <string name="settings_unreadable_sure_body">Vous devrez refaire vos propres réglages. Les options comme « Masquer dans les captures d\'écran » seront désactivées. Le fichier endommagé est conservé.</string>
     <string name="settings_unreadable_back">Retour</string>
     <string name="settings_unreadable_failed">Cela n\'a pas fonctionné.</string>
+    <string name="sign_in_not_deleted">La connexion enregistrée est toujours sur ce téléphone : elle n\'a pas pu être supprimée, le plus souvent parce que le stockage est plein. Libérez de l\'espace, rouvrez HomeCtrl et déconnectez-vous à nouveau.</string>
 </resources>
