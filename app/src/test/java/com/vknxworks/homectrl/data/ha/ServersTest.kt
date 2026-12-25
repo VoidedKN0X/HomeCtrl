@@ -326,6 +326,60 @@ class ServersTest {
         assertEquals("NullPointerException", ApiError.kindOf(NullPointerException()))
     }
 
+    /** You signed out and in again while the old connection was still renewing its tokens or registering this phone. */
+    @Test
+    fun whatComesLateDoesNotReplaceANewerSignIn() {
+        val store = ServerStore(Files.createTempDirectory("servers").toFile(), FakeSealer(lock = false, open = true))
+        store.add(Server(id = "a", internalUrl = "http://h:8123"), Tokens("access", "refresh", 0))
+        assertTrue(store.setRegistration("a", Registration("old"), "My phone"))
+        assertEquals("My phone", store.get("a")!!.deviceName)
+        assertTrue(store.signOut("a"))
+        assertFalse(store.setRegistration("a", Registration("late")))
+        store.registrationChanged("a", Registration("old", sensors = listOf("battery")))
+        assertEquals("", store.get("a")!!.registration)
+        store.setTokens("a", Tokens("second", "other", 0))
+        store.renewTokens("a", Tokens("late", "refresh", 0))
+        assertEquals("second", store.tokens("a").accessToken)
+        store.setRegistration("a", Registration("new"))
+        store.registrationChanged("a", Registration("old"), gone = true)
+        assertEquals("new", store.registration("a")!!.webhookId)
+        store.registrationChanged("a", Registration("new", sensors = listOf("battery")))
+        assertEquals(listOf("battery"), store.registration("a")!!.sensors)
+        store.registrationChanged("a", Registration("new"), gone = true)
+        assertEquals("", store.get("a")!!.registration)
+    }
+
+    @Test
+    fun aRegistrationThatIsNotSavedIsSaidAndUsedAgain() {
+        val dir = Files.createTempDirectory("servers").toFile()
+        val store = ServerStore(dir, FakeSealer(lock = false, open = true))
+        store.add(Server(id = "a", internalUrl = "http://h:8123"), Tokens("access", "refresh", 0))
+        dir.setWritable(false)
+        try {
+            assertTrue(why { store.setRegistration("a", Registration("hook")) } is ListNotSavedException)
+        } finally {
+            dir.setWritable(true)
+        }
+        assertEquals("hook", store.registration("a")!!.webhookId)
+        assertTrue(store.updateOrKeep("a") { it.copy(notifyTarget = true) })
+        assertEquals("hook", ServerStore(dir, FakeSealer(lock = false, open = true)).registration("a")!!.webhookId)
+    }
+
+    /** What was put aside can't be deleted: nothing changes, so signing out can be tried again. */
+    @Test
+    fun aFailedSignOutCanBeTriedAgain() = inFolderWithAServer { dir, before ->
+        val old = java.io.File(dir, "servers.json.unreadable-1").apply { mkdir() }
+        val inside = java.io.File(old, "x").apply { writeText("x") }
+        val store = ServerStore(dir, FakeSealer(lock = false, open = true))
+        assertFalse(store.signOut("a"))
+        assertFalse(store.remove("a"))
+        assertEquals(before, store.list())
+        inside.delete()
+        assertTrue(store.remove("a"))
+        assertTrue(store.list().isEmpty())
+        assertTrue(aside(dir).isEmpty())
+    }
+
     private fun aside(dir: java.io.File) = dir.listFiles()!!.filter { ".unreadable-" in it.name }
 
     private fun inFolderWithAServer(test: (java.io.File, List<Server>) -> Unit) {

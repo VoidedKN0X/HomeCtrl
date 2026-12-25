@@ -241,7 +241,7 @@ class ServerStore(
     }
 
     @Synchronized
-    fun remove(id: String): Boolean = tryAgain() && writeOrKeep(_servers.value.filter { it.id != id }) && dropAsides()
+    fun remove(id: String): Boolean = tryAgain() && signedOut(_servers.value.filter { it.id != id })
 
     /** For "Forgot PIN?": also when the list can't be read. */
     @Synchronized
@@ -249,15 +249,17 @@ class ServerStore(
 
     /** The sign-in of a server goes, and what was chosen with it. False: it is still there. */
     @Synchronized
-    fun signOut(id: String): Boolean = tryAgain() && writeOrKeep(
+    fun signOut(id: String): Boolean = tryAgain() && signedOut(
         _servers.value.map { if (it.id == id) it.copy(secret = "", registration = "", favourites = emptyList(), notifyTarget = false, reportSensors = false) else it },
-    ) && dropAsides()
+    )
 
-    /** With the last sign-in, what was put aside goes too: it holds sign-ins. False: something is left. */
-    private fun dropAsides(): Boolean {
-        if (_servers.value.any { it.signedIn }) return true
-        return asides().count { !it.delete() } == 0
-    }
+    /**
+     * With the last sign-in, what was put aside goes too: it holds sign-ins. That goes first: when it can't be deleted, the
+     * server is still there to try again with.
+     */
+    private fun signedOut(list: List<Server>): Boolean = (list.any { it.signedIn } || dropAsides()) && writeOrKeep(list)
+
+    private fun dropAsides(): Boolean = asides().count { !it.delete() } == 0
 
     /** For what has to be gone from the phone: when it can't be saved, everything stays as it was. */
     private fun writeOrKeep(list: List<Server>): Boolean {
@@ -296,13 +298,16 @@ class ServerStore(
         return runCatching { JsonFormat.decodeFromString(Tokens.serializer(), plain) }.getOrDefault(Tokens())
     }
 
-    /** Newer tokens for the same sign-in. Signed out meanwhile: they don't bring it back. */
+    /** Newer tokens for the same sign-in. Signed out meanwhile: they don't bring it back, nor replace a newer sign-in. */
     @Synchronized
     fun renewTokens(id: String, t: Tokens) {
         if (get(id)?.secret.isNullOrEmpty()) return
+        val now = runCatching { tokens(id) }.getOrNull()
+        if (now != null && now.refreshToken != t.refreshToken) return
         setTokens(id, t)
     }
 
+    @Synchronized
     fun setTokens(id: String, t: Tokens) {
         val s = get(id) ?: return
         val sealed = sealFor(s, JsonFormat.encodeToString(Tokens.serializer(), t))
@@ -323,10 +328,25 @@ class ServerStore(
         return runCatching { JsonFormat.decodeFromString(Registration.serializer(), plain) }.getOrNull()
     }
 
-    fun setRegistration(id: String, r: Registration?) {
-        val s = get(id) ?: return
-        val sealed = if (r == null) "" else sealFor(s, JsonFormat.encodeToString(Registration.serializer(), r))
-        update(id) { it.copy(registration = sealed) }
+    /**
+     * A new registration of this phone. False: you signed out meanwhile, and it doesn't come back. Throws
+     * [ListNotSavedException] when it isn't saved; it counts until HomeCtrl stops, so that trying again doesn't add this
+     * phone to Home Assistant a second time.
+     */
+    @Synchronized
+    fun setRegistration(id: String, r: Registration, deviceName: String? = null): Boolean {
+        val s = get(id)?.takeIf { it.signedIn } ?: return false
+        val sealed = sealFor(s, JsonFormat.encodeToString(Registration.serializer(), r))
+        val done = change(id) { it.copy(registration = sealed, deviceName = deviceName ?: it.deviceName) }
+        if (done?.second != true) throw ListNotSavedException()
+        return true
+    }
+
+    /** What changed in registration [r], or, with [gone], that Home Assistant no longer has it. Nothing when it isn't the saved one any more. */
+    @Synchronized
+    fun registrationChanged(id: String, r: Registration, gone: Boolean = false) {
+        if (runCatching { registration(id) }.getOrNull()?.webhookId != r.webhookId) return
+        if (gone) update(id) { it.copy(registration = "", notifyTarget = false, reportSensors = false) } else setRegistration(id, r)
     }
 
     /** [v] sealed the way [seal] does, or as it was when its key is lost: it stays, and may open again. */

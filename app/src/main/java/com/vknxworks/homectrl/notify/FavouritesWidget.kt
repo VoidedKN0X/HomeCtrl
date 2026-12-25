@@ -1,5 +1,8 @@
 package com.vknxworks.homectrl.notify
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import android.widget.Toast
 import android.app.PendingIntent
 import android.app.job.JobInfo
 import android.app.job.JobParameters
@@ -76,7 +79,10 @@ object FavouritesWidget {
     /** The favourites of [server] were picked from [states], all its entities: they're shown as they are there. */
     suspend fun choose(context: Context, server: String, picked: List<String>, states: List<Favourites.Item>) {
         val c = context.container
-        c.servers.update(server) { it.copy(favourites = picked) }
+        if (!c.servers.updateOrKeep(server) { it.copy(favourites = picked) }) {
+            withContext(Dispatchers.Main) { Toast.makeText(context, R.string.err_not_saved, Toast.LENGTH_LONG).show() }
+            return
+        }
         if (!c.vault.enabled && server(context)?.id == server) save(context, Favourites.merge(picked, states))
         draw(context)
     }

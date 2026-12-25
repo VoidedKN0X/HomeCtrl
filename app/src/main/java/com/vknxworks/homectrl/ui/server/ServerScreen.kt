@@ -248,8 +248,8 @@ fun ServerScreen(id: String) {
         "registration" -> ConfirmDialog(stringResource(R.string.forget_registration_q), stringResource(R.string.forget_registration_sub), stringResource(R.string.forget), onDismiss = { confirm = null }) {
             confirm = null
             c.appScope.launch {
-                runCatching { c.servers.setRegistration(id, null) }
-                c.servers.update(id) { it.copy(notifyTarget = false, reportSensors = false) }
+                // All of it or nothing.
+                if (!c.servers.updateOrKeep(id) { it.copy(registration = "", notifyTarget = false, reportSensors = false) }) notSaved()
                 c.backgroundChanged()
             }
         }

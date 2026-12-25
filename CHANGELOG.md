@@ -10,6 +10,8 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 - **A list of servers that can't be read no longer looks like none.** When reading it failed for a moment, HomeCtrl put it aside, showed its first page, and a server you then added took its place. Now it tries again, says that your servers can't be read, writes nothing until they can, and lets you try again or start over. Only a list that was read and is damaged is put aside, and HomeCtrl says so.
 - **What can't be saved is said.** With full storage, a new sign-in, a changed address or a switch seemed saved and was gone after a restart. HomeCtrl now says that it wasn't saved, and shows what still counts.
 - **A change that Home Assistant's address sends on to another address is no longer taken for done.** HomeCtrl now says that it wasn't carried out.
+- An answer that comes in late no longer changes a newer sign-in. When you signed out while HomeCtrl was registering this phone, the registration could be saved after all; after signing out and in again, a late answer could replace the new sign-in with the old one.
+- When something of the last sign-in can't be deleted, signing out or removing the server now changes nothing and says so, so you can do it again.
 - An unexpected error in HomeCtrl itself now has a name that can be looked up, instead of a shortened one.
 
 ### Security

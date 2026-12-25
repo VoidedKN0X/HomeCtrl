@@ -327,12 +327,12 @@ class Background(private val c: AppContainer) {
         val session = c.hub.session(id) ?: throw ApiError.NoAddress
         val name = s.deviceName.ifEmpty { Sensors.defaultDeviceName(ctx) }
         val reg = Rest.register(session, ctx.packageName, UUID.randomUUID().toString(), name, Build.MANUFACTURER.replaceFirstChar { it.uppercase() }, Build.MODEL, Build.VERSION.RELEASE)
-        try {
-            c.servers.setRegistration(id, reg)
+        val kept = try {
+            c.servers.setRegistration(id, reg, name)
         } catch (e: Exception) {
             throw ApiError.from(e)
         }
-        c.servers.update(id) { it.copy(deviceName = name) }
+        if (!kept) throw ApiError.SignedOut
         return reg
     }
 
@@ -370,15 +370,14 @@ class Background(private val c: AppContainer) {
                     added = true
                 }
             }
-            if (added) runCatching { c.servers.setRegistration(id, reg) }
+            if (added) runCatching { c.servers.registrationChanged(id, reg) }
             try {
                 Rest.webhook(session, reg, "update_sensor_states", Sensors.states(b, unique))
                 FavouritesWidget.withReport(ctx, id)
             } catch (e: ApiError.Status) {
                 if (e.code == 410) {
                     // The device was removed in Home Assistant.
-                    runCatching { c.servers.setRegistration(id, null) }
-                    c.servers.update(id) { it.copy(notifyTarget = false, reportSensors = false) }
+                    runCatching { c.servers.registrationChanged(id, reg, gone = true) }
                 }
             } catch (_: Exception) {
             }
