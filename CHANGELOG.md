@@ -6,6 +6,8 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## v0.3.3 (2026-12-25)
 
+Checked before this release was published, on a Samsung Galaxy S9 with a made-up Home Assistant server. A build like the released one, updated from 0.3.2 with the app lock on: the PIN and the sign-in were kept, and a wrong PIN was refused; on its own, the lock turned on, off and on again. A test build with a made-up confirmation instead of the phone's screen lock: after signing in on Home Assistant's page, and with access that runs out quickly, HomeCtrl renewed it at each of three restarts and stayed signed in; with a damaged lock file the PIN still worked; while the list of servers couldn't be read, HomeCtrl said so, left the file as it was and refused a new server (it gave full storage as the reason), Try again brought the server back once the file could be read, and Start over kept the unreadable file under another name; a damaged list was put aside, and HomeCtrl said so. "Forgot PIN?" removed the server, the files put aside and the lock. Not tried on a phone: full storage, damaged settings with this version, a change that is sent on to another address, signing out with something that can't be deleted, late answers after signing out, two addresses, notifications, and the fingerprint with this version.
+
 ### Fixed
 - **A list of servers that can't be read no longer looks like none.** When reading it failed for a moment, HomeCtrl put it aside, showed its first page, and a server you then added took its place. Now it tries again, says that your servers can't be read, writes nothing until they can, and lets you try again or start over. Only a list that was read and is damaged is put aside, and HomeCtrl says so.
 - **What can't be saved is said.** With full storage, a new sign-in, a changed address or a switch seemed saved and was gone after a restart. HomeCtrl now says that it wasn't saved, and shows what still counts.
@@ -13,7 +15,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 - An answer that comes in late no longer changes a newer sign-in. When you signed out while HomeCtrl was registering this phone, the registration could be saved after all; after signing out and in again, a late answer could replace the new sign-in with the old one.
 - When something of the last sign-in can't be deleted, signing out or removing the server now changes nothing and says so, so you can do it again.
 - An unexpected error in HomeCtrl itself now has a name that can be looked up, instead of a shortened one.
-- No settings file is saved while your settings can't be read, and HomeCtrl says so. It would have held the standard settings.
+- When Android ended HomeCtrl behind its own page for choosing a file, and your settings couldn't be read when it came back, the settings file could hold the standard settings. Now HomeCtrl says so and leaves the file empty (seen only in automatic tests).
 
 ### Security
 - **The app lock only goes off once that is saved.** On a phone with full storage, turning it off could delete its keys although "off" or the sign-ins behind it weren't saved, and at the next start no PIN opened the lock any more. Now the lock stays on, your PIN keeps working, and HomeCtrl says so.
