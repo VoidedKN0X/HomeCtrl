@@ -87,8 +87,16 @@ class AppContainer(val context: Context) {
 
     /** Turns the app lock off (after the PIN was confirmed): everything goes back to the data key. Throws, still on, when it can't. */
     suspend fun disableLock() {
-        withContext(Dispatchers.Default) { servers.unsealAll() }
-        vault.disable()
+        withContext(Dispatchers.Default) {
+            try {
+                servers.unsealAll()
+                vault.disable()
+            } catch (e: Exception) {
+                // Still on: sealed again at once. What can't be saved now either is sealed at the next unlock.
+                servers.resealAll()
+                throw e
+            }
+        }
         hub.restartAll()
         com.vknxworks.homectrl.notify.FavouritesWidget.changed(context)
     }
@@ -121,7 +129,11 @@ class AppContainer(val context: Context) {
             return
         }
         ids.forEach { runCatching { forgetServerData(it) } }
-        vault.disable()
+        // The sign-ins are gone all the same; it can be done again for the lock alone.
+        if (runCatching { vault.disable() }.isFailure) {
+            say(R.string.lock_off_failed)
+            return
+        }
         AppLock.markUnlocked()
         background.apply()
         com.vknxworks.homectrl.notify.FavouritesWidget.changed(context)
@@ -156,8 +168,10 @@ class AppContainer(val context: Context) {
         return true
     }
 
-    private suspend fun sayNotDeleted() = kotlinx.coroutines.withContext(Dispatchers.Main) {
-        android.widget.Toast.makeText(context, R.string.sign_in_not_deleted, android.widget.Toast.LENGTH_LONG).show()
+    private suspend fun sayNotDeleted() = say(R.string.sign_in_not_deleted)
+
+    private suspend fun say(text: Int) = withContext(Dispatchers.Main) {
+        android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_LONG).show()
     }
 
     fun onLocked() {
