@@ -4,6 +4,20 @@ What changed in each HomeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.3.2 (2026-12-25)
+
+Checked before this release was published, on a Samsung Galaxy S9 with a made-up Home Assistant. A build like the released one, updated from 0.3.1 with a sign-in and the app lock on: both were kept, also after a restart. In test builds: signing in on Home Assistant's own page, staying signed in after a restart, signing out while the server took 8 seconds to answer (the sign-in was off the phone before that), signing in again, and signing out with the server off, which held after a restart. With a damaged lock file the PIN kept working and a wrong one was refused; with both copies damaged the app stayed locked. Damaged settings were said, "Try again" worked once the file was good again, and "Start over" kept the sign-in and the app lock. When the server took a tap on the tile and closed the connection without an answer, 0.3.1 sent the tap again and this version sent it once. Not tried: the same with the favourites widget, which sends its taps the same way, a phone with full storage, a sign-in that can't be deleted ("Forgot PIN?" and signing out then were checked with unit tests only), a real Home Assistant, a real fingerprint, and the new texts in German and French.
+
+### Fixed
+- **A tap on the Quick Settings tile switches once.** When the connection ended before Home Assistant's answer, HomeCtrl could send the same tap again by itself, and a lamp went on and off again. The same goes for a script or scene on the favourites widget. After a tap without an answer, both now ask Home Assistant for the state and show that.
+- What this phone reports to Home Assistant (its sensors) is no longer sent a second time, or through the cloud address as well, when no answer came.
+- **Damaged settings no longer count as none.** When the file with your settings couldn't be read, HomeCtrl started with the standard settings without a word, and the next change replaced your own. Now it says so, changes nothing, and lets you try again or start over. Until then "Hide in screenshots" and "Hide in recent apps" count as on, with several servers the widget switches nothing, and this phone reports none of its sensors. A file that is only unreadable for a moment is tried again by itself.
+- Signing out first deletes the sign-in from this phone and then tells Home Assistant, so a server that is off or slow no longer holds it up.
+- When a sign-in can't be deleted from the phone, usually because its storage is full, HomeCtrl says so when you sign out. After "Forgot PIN?" the app lock then stays on; before, it went off although the sign-in was still there.
+
+### Security
+- **A damaged lock file no longer opens the app.** Android reads such a file as an empty one, so HomeCtrl took it for "no app lock". The lock is now saved in two places with a checksum. If one is damaged, the other counts and your PIN keeps working. If both are, the app stays locked.
+
 ## v0.3.1 (2026-12-24)
 
 **If HomeCtrl asked you to sign in again and then said "Network error" every time: this version repairs one cause of that.** Update, sign in again, and the sign-in is saved. It happened on a test phone when the key that protects saved sign-ins was made unusable, as a phone update can do. "Network error" can have other causes too, and HomeCtrl now says more about them.
