@@ -123,6 +123,8 @@ suspend fun completeSignIn(c: com.vknxworks.homectrl.AppContainer, d: Server, to
         throw ApiError.from(e)
     }
     c.settings.update { it.copy(activeServer = s.id) }
+    // Also when it's the same long-lived token as before: Home Assistant has just taken it.
+    c.hub.refused.forget(s.id)
     c.hub.restartAll()
     c.web.forget(s.id)
     c.backgroundChanged()
