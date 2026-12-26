@@ -100,8 +100,8 @@ import kotlin.math.roundToInt
 
 /**
  * App lock state (the shared Ctrl series lock): whether the app is unlocked, and when it locks again.
- * The PIN and fingerprint keys live in [LockVault]. HomeCtrl has no servers or passwords, so the lock
- * only keeps the app (your recent documents and bookmarks) closed until it's unlocked.
+ * The PIN and fingerprint keys live in [LockVault]. The lock keeps the app (your servers and their pages)
+ * closed until it's unlocked, and seals the sign-in of every server without background work.
  */
 object AppLock {
     var unlocked by mutableStateOf(false)
