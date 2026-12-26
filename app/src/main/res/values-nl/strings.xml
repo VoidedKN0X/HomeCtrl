@@ -312,4 +312,10 @@
     <string name="servers_damaged_body">De lijst met je servers was beschadigd en is niet meer bruikbaar. HomeCtrl heeft het bestand bewaard, maar je moet je servers opnieuw toevoegen en je weer aanmelden.</string>
     <string name="servers_ok">OK</string>
     <string name="err_not_saved">Niet bewaard: de telefoon kon het niet opslaan, misschien is de opslag vol. Er is niets gewijzigd.</string>
+    <!-- The same in Dutch. -->
+    <string name="app_name">HomeCtrl</string>
+    <string name="source_subtitle">github.com/VoidedKN0X/HomeCtrl</string>
+    <string name="licence_subtitle">GNU General Public License v3.0</string>
+    <string name="about_footer">HomeCtrl %1$s · VKNXWorks</string>
+    <string name="label_lock_brand">VKNXWorks · Ctrl</string>
 </resources>

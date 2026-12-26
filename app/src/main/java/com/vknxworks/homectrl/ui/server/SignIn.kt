@@ -142,7 +142,7 @@ fun SignInScreen(existing: String?) {
     var remote by remember { mutableStateOf(old?.externalUrl.orEmpty()) }
     var token by remember { mutableStateOf("") }
     var useToken by remember { mutableStateOf(false) }
-    remember { PendingSignIn.reset() }
+    remember { PendingSignIn.reset(); 0 }
     val busy by PendingSignIn.busy.collectAsState()
     val pendingMessage by PendingSignIn.message.collectAsState()
     // Home Assistant's sign-in page, once the server is found: (server as reached, address in use).

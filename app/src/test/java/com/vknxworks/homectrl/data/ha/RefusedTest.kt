@@ -157,4 +157,28 @@ class RefusedTest {
         r.forget("a")
         assertFalse(r.stands("a", "http://one/", t))
     }
+
+    /** The page asks for another token once Home Assistant has refused the one it had. */
+    @Test
+    fun aRefusedLongLivedTokenIsNotGivenToThePageAgain() {
+        val refused = Refused()
+        val home = Server(id = "a", externalUrl = "http://127.0.0.1:${server()}")
+        val away = Server(id = "a", externalUrl = "http://127.0.0.1:${server()}")
+        fun page(s: Server, force: Boolean, token: String = "long") = why {
+            val session = Session(s, Tokens(token, "", 0), null, refused)
+            session.connect()
+            assertEquals(token, session.tokenForPage(force).first)
+        }
+        assertEquals(null, page(home, false))
+        assertEquals(ApiError.SignedOut, page(home, true))
+        // The page loaded anew after a network change, and back at this address later.
+        assertEquals(ApiError.SignedOut, page(home, false))
+        assertEquals(null, page(away, false))
+        assertEquals(ApiError.SignedOut, page(away, true))
+        assertEquals(ApiError.SignedOut, page(home, false))
+        // A new sign-in, and "Reload page".
+        assertEquals(null, page(home, false, "another"))
+        refused.forget("a")
+        assertEquals(null, page(home, false))
+    }
 }

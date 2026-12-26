@@ -76,7 +76,7 @@ fun SettingsScreen() {
             BackupGroup()
             PrivacyAndSecurityGroup(settings, ::set)
             Group(stringResource(R.string.language), footer = stringResource(R.string.language_footer)) {
-                GroupRow(stringResource(R.string.language), java.util.Locale.getDefault().displayLanguage.replaceFirstChar { it.uppercase() }, icon = Icons.Outlined.Language, showChevron = true, onClick = {
+                GroupRow(stringResource(R.string.language), androidx.compose.ui.platform.LocalConfiguration.current.locales[0].displayLanguage.replaceFirstChar { it.uppercase() }, icon = Icons.Outlined.Language, showChevron = true, onClick = {
                     runCatching {
                         AppLock.expectReturn()
                         context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

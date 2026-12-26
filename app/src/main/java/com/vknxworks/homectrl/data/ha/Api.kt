@@ -489,7 +489,10 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?, 
      * ([force]: a fresh one). A long-lived token is handed over as valid for a day at a time: the page asks again.
      */
     suspend fun tokenForPage(force: Boolean): Pair<String, Long> {
-        if (force) tokenRefused()
+        if (force) {
+            // The page asks this way once Home Assistant has refused the token. A long-lived one is all there is: it isn't sent there again.
+            if (cachedTokens().expiresAt == 0L) noteRefused() else tokenRefused()
+        }
         val access = token()
         val exp = cachedTokens().expiresAt
         return access to if (exp == 0L) 86_400L else (exp - nowSecs()).coerceAtLeast(60)
