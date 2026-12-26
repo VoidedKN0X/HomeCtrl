@@ -298,7 +298,7 @@ private val JSON = "application/json".toMediaType()
  * Everything needed to talk to one server: the address that answers (the local one first, then the remote one),
  * its access token (refreshed when it runs out) and its pinned certificate.
  */
-class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) {
+class Session(server: Server, tokens: Tokens?, private val store: ServerStore?, private val refused: Refused = Refused()) {
     @Volatile var server: Server = server
         private set
     @Volatile private var base: Triple<HttpUrl, OkHttpClient, OkHttpClient>? = null
@@ -450,6 +450,7 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
     /** A valid access token, refreshed first when it has run out (or is about to). */
     suspend fun token(): String {
         val t = cachedTokens()
+        stopIfRefused(t)
         if (t.expiresAt == 0L || t.expiresAt - 60 > nowSecs()) {
             if (t.accessToken.isEmpty()) throw ApiError.SignedOut
             return t.accessToken
@@ -463,9 +464,16 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
         if (t.refreshToken.isEmpty()) throw ApiError.Unauthorized
         val u = connect()
         val (_, http, _) = base ?: throw ApiError.Network
+        stopIfRefused(t)
         val form = FormBody.Builder().add("grant_type", "refresh_token").add("refresh_token", t.refreshToken).add("client_id", server.clientId).build()
         val (code, body) = io { http.newCall(Request.Builder().url(u.resolve("auth/token")!!).post(form).build()).await().use { it.code to String(it.bytesAtMost(64 * 1024)) } }
-        if (code == 400 || code == 401 || code == 403) throw ApiError.SignedOut
+        if (code == 400 || code == 401 || code == 403) {
+            // Something in between (a proxy, a hotel's or a VPN's page) knows nothing about this sign-in: the next try can be fine.
+            val why = refusal(body) ?: throw ApiError.NotHomeAssistant
+            // (403 is also a rule about where you are: at home it may be let in.)
+            if (code != 403 && why.startsWith("invalid_")) noteRefused()
+            throw ApiError.SignedOut
+        }
         if (code != 200) throw ApiError.Status(code, errorDetail(body))
         val v = parseJson(body) ?: throw ApiError.NotHomeAssistant
         val access = v["access_token"].str.orEmpty()
@@ -485,6 +493,23 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
         val access = token()
         val exp = cachedTokens().expiresAt
         return access to if (exp == 0L) 86_400L else (exp - nowSecs()).coerceAtLeast(60)
+    }
+
+    /** Home Assistant's own reason for not giving an access token, or null when the answer isn't from it. */
+    private fun refusal(body: String): String? = runCatching { parseJson(body)["error"].str }.getOrNull()?.ifEmpty { null }
+
+    /** Whether another access token can be had; a long-lived one is all there is. */
+    val renewable: Boolean get() = tokens?.expiresAt != 0L
+
+    /** Home Assistant itself refused this sign-in: nothing sends it there again by itself. */
+    fun noteRefused() {
+        val at = base?.first ?: return
+        tokens?.let { refused.note(server.id, at.toString(), it) }
+    }
+
+    private fun stopIfRefused(t: Tokens) {
+        val at = base?.first ?: return
+        if (refused.stands(server.id, at.toString(), t)) throw ApiError.SignedOut
     }
 
     /** The access token was refused although it should be valid: force a refresh next time. */

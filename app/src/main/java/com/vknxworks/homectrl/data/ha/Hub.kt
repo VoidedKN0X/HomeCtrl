@@ -12,6 +12,9 @@ import java.util.concurrent.ConcurrentHashMap
 class Hub(private val store: ServerStore, private val scope: CoroutineScope, private val activeId: () -> String) {
     private val sessions = ConcurrentHashMap<String, Session>()
     private val conns = ConcurrentHashMap<String, Conn>()
+
+    /** What a server has refused; it stays when a session is made anew. */
+    val refused = Refused()
     private val _version = MutableStateFlow(0)
 
     /** Bumped whenever a connection is made or dropped. */
@@ -23,7 +26,7 @@ class Hub(private val store: ServerStore, private val scope: CoroutineScope, pri
     fun session(id: String): Session? {
         val server = store.get(id) ?: return null
         sessions[id]?.let { if (it.same(server)) return it }
-        val s = Session(server, null, store)
+        val s = Session(server, null, store, refused)
         sessions[id] = s
         return s
     }
@@ -91,6 +94,7 @@ class Hub(private val store: ServerStore, private val scope: CoroutineScope, pri
     fun forget(id: String) {
         conns.remove(id)?.stop()
         sessions.remove(id)
+        refused.forget(id)
         _version.value++
     }
 

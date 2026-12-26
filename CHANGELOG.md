@@ -11,6 +11,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ### Fixed
 - **A tap on the widget or a quick-settings tile after a short pause no longer fails.** Some proxies end a connection after a few seconds without use. A tap there, or a report from this phone to Home Assistant, sent just after that could fail, although Home Assistant was there. These now get their own connection, and still go out only once. Taps inside the app weren't affected.
+- **A sign-in that Home Assistant refused is no longer sent again by itself.** Every change of network and every unlock tried it once more, and a long-lived token went out twice each time; a server that blocks an address after a few tries could lock you out. Now HomeCtrl waits until you sign in again, tap "Reload page" or it starts anew. A page from something in between (a proxy, a hotel's network, a VPN) isn't taken for that any more: HomeCtrl says that it isn't Home Assistant and goes on trying.
 - If HomeCtrl locked in the very moment your PIN was being checked to change it or to turn the lock off, the lock page stayed in front, but your saved sign-ins were readable to the app behind it. Found by reading the code. It stays locked now.
 - Turning the lock off is refused when the app locks at that same moment, so that nothing it protects can get lost.
 - Back and Cancel no longer leave a PIN page while your PIN is being checked or saved. The page says "Saving…" meanwhile.

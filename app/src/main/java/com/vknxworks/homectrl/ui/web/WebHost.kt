@@ -184,6 +184,8 @@ class WebHost(private val c: AppContainer) {
     /** Loads the server's page again (Retry, Reload). */
     fun reload() {
         val s = serverId?.let { c.servers.get(it) } ?: c.activeServer() ?: return
+        // Your own tap: a sign-in the server refused may go out once more.
+        c.hub.refused.forget(s.id)
         load(s, fresh = false)
     }
 

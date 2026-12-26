@@ -287,10 +287,11 @@ class Conn(val serverId: String, private val sessions: (String) -> Session?, pri
                     }
                     "auth_invalid" -> {
                         ws.close(1000, null)
-                        if (attempt == 0) {
+                        if (attempt == 0 && s.renewable) {
                             s.tokenRefused()
                             continue
                         }
+                        s.noteRefused()
                         throw ApiError.Unauthorized
                     }
                     else -> throw ApiError.Unauthorized
