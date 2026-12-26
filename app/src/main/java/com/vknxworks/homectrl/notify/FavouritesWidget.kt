@@ -15,6 +15,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.Uri
 import android.os.Bundle
 import android.text.format.DateFormat
@@ -110,7 +112,9 @@ object FavouritesWidget {
         if (ids(context).isEmpty() || context.container.vault.enabled || server(context) == null) return
         // Without a network nothing waits for one: it says so and stops.
         if (context.getSystemService(ConnectivityManager::class.java)?.activeNetwork == null) return draw(context, failed = true)
-        val job = JobInfo.Builder(JOB, ComponentName(context, FavouritesWidgetJob::class.java)).setExpedited(true).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build()
+        // Any network, also one without internet: Home Assistant is often at home. NETWORK_TYPE_ANY waits until Android has reached the internet.
+        val network = NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build()
+        val job = JobInfo.Builder(JOB, ComponentName(context, FavouritesWidgetJob::class.java)).setExpedited(true).setRequiredNetwork(network).build()
         runCatching { context.getSystemService(JobScheduler::class.java).enqueue(job, JobWorkItem(work)) }
     }
 
