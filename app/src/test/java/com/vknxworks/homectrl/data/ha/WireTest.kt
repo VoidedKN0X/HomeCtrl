@@ -194,7 +194,7 @@ class WireTest {
         // The server says goodbye properly.
         lives[1].frame(8, byteArrayOf(3, 0xE9.toByte()))
         until("back after a goodbye") { lives.size == 3 && conn.connected }
-        assertEquals(1000, lives[1].closeCode)
+        until("its goodbye answered") { lives[1].closeCode == 1000 }
         // Another network: at once on a new connection, the old one is closed.
         conn.reconnect()
         until("back after a network change", 2_000) { lives.size == 4 && conn.connected }
