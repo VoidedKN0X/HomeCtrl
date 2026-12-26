@@ -21,6 +21,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 - With the phone on its side, the PIN keys were below the edge of the screen. They now stand beside the dots.
 - A setting that can't be saved, for example because the phone's storage is full, says so. Before, the switch only jumped back.
 - When your settings can't be read, saving them to a file leaves no empty file behind.
+- In Settings, the rows with a switch have the same icon tile as the other rows.
 
 ## v0.3.3 (2026-12-25)
 
