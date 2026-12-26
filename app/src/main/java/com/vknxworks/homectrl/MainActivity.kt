@@ -120,6 +120,7 @@ class MainActivity : ComponentActivity() {
                     AppRoot()
                     com.vknxworks.homectrl.ui.components.ServersNotice(c)
                     com.vknxworks.homectrl.ui.components.SettingsNotice(c.settings.safe)
+                    com.vknxworks.homectrl.ui.components.NotSavedNotice(c.settings.notSaved)
                 }
             }
         }
