@@ -15,6 +15,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 - Turning the lock off is refused when the app locks at that same moment, so that nothing it protects can get lost.
 - Back and Cancel no longer leave a PIN page while your PIN is being checked or saved. The page says "Saving…" meanwhile.
 - The PIN keys no longer move when a longer message comes or goes.
+- After a wrong PIN, some of the keys you had pressed lost their background.
 
 ## v0.3.3 (2026-12-25)
 
