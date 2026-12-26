@@ -131,6 +131,10 @@ Turn it on under **Settings > Privacy and security > App lock**. It's off until 
 - HomeCtrl is left out of Android's cloud backup and its phone-to-phone transfer, so nothing leaves the phone that way. The settings backup file holds no servers, sign-in, PIN or keys.
 - Links in dashboards and the Support, Report a bug, Source code and Licence links open in your browser, only when you tap them.
 
+## Security
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/HomeCtrl/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
+
 ## What HomeCtrl can't do on Android
 
 - **It needs your server.** HomeCtrl shows Home Assistant's own pages, so without a connection there is nothing to show but HomeCtrl's own "can't reach" page. (HomeCtrl 0.1 could show the last dashboards offline; it couldn't control anything then either.)
@@ -167,7 +171,6 @@ To try it without a Home Assistant server, `python3 scripts/mock-ha.py` starts a
 
 HomeCtrl is free and open source. If it's useful to you, you can support development on [GitHub Sponsors](https://github.com/sponsors/VoidedKN0X). In the app, open the You page: **About** at the bottom has **Support** and **Report a bug**, which opens the [issue tracker](https://github.com/VoidedKN0X/HomeCtrl/issues). Please report bugs and ideas with the [bug report and feature request forms](https://github.com/VoidedKN0X/HomeCtrl/issues/new/choose). Starring the repo helps too.
 
-Found a security problem? Please don't open a public issue; see [SECURITY.md](SECURITY.md).
 
 ## The Ctrl series
 

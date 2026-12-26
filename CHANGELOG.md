@@ -16,6 +16,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 - Back and Cancel no longer leave a PIN page while your PIN is being checked or saved. The page says "Saving…" meanwhile.
 - The PIN keys no longer move when a longer message comes or goes.
 - After a wrong PIN, some of the keys you had pressed lost their background.
+- With the phone on its side, the PIN keys were below the edge of the screen. They now stand beside the dots.
 
 ## v0.3.3 (2026-12-25)
 

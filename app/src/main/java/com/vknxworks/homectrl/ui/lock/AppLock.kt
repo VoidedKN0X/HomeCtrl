@@ -1,5 +1,7 @@
 package com.vknxworks.homectrl.ui.lock
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.text.style.TextOverflow
 import com.vknxworks.homectrl.ui.theme.pulseBackground
 import android.app.Activity
@@ -887,19 +889,16 @@ private fun PinPadScreen(
     val haptics = LocalHapticFeedback.current
     Surface(Modifier.fillMaxSize().blockTouches().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) {
         BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .heightIn(min = maxHeight)
-                    .padding(horizontal = 32.dp, vertical = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Spacer(Modifier.height(40.dp))
-                    LockBadge()
-                    Spacer(Modifier.height(28.dp))
+            // Low and wide (the phone on its side): the digits next to the dots, or they would be below the edge.
+            val low = maxHeight < 480.dp && maxWidth > maxHeight
+            val gap = if (low) 8.dp else 12.dp
+            val head: @Composable (Modifier) -> Unit = { modifier ->
+                Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (!low) {
+                        Spacer(Modifier.height(40.dp))
+                        LockBadge()
+                        Spacer(Modifier.height(28.dp))
+                    }
                     SectionLabel(stringResource(R.string.label_lock_brand))
                     Spacer(Modifier.height(8.dp))
                     Text(
@@ -939,16 +938,17 @@ private fun PinPadScreen(
                             }
                         }
                     }
-                    Spacer(Modifier.height(32.dp))
+                    if (!low) Spacer(Modifier.height(32.dp))
                 }
-
+            }
+            val keys: @Composable (Modifier) -> Unit = { modifier ->
                 Column(
-                    Modifier.fillMaxWidth().widthIn(max = 420.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier.widthIn(max = 420.dp).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(gap),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     listOf("123", "456", "789").forEach { row ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                             row.forEach { d ->
                                 DigitKey(d.toString(), enabled, Modifier.weight(1f)) {
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -957,7 +957,7 @@ private fun PinPadScreen(
                             }
                         }
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                         Box(Modifier.weight(1f)) {
                             when {
                                 showConfirm -> PadKey(
@@ -974,7 +974,7 @@ private fun PinPadScreen(
                                     border = CtrlColors.AccentText,
                                     description = stringResource(R.string.lock_use_fingerprint),
                                 ) { Icon(Icons.Outlined.Fingerprint, null, Modifier.size(26.dp), tint = CtrlColors.AccentText) }
-                                else -> Spacer(Modifier.fillMaxWidth().height(68.dp))
+                                else -> Spacer(Modifier.fillMaxWidth().height(LocalKeyHeight.current))
                             }
                         }
                         DigitKey("0", enabled, Modifier.weight(1f)) {
@@ -993,6 +993,31 @@ private fun PinPadScreen(
                     }
                     Spacer(Modifier.height(8.dp))
                     bottom()
+                }
+            }
+            if (low) {
+                Row(
+                    Modifier.fillMaxSize().padding(horizontal = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 8.dp), contentAlignment = Alignment.Center) { head(Modifier.fillMaxWidth()) }
+                    Box(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                        CompositionLocalProvider(LocalKeyHeight provides 56.dp) { keys(Modifier) }
+                    }
+                }
+            } else {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = maxHeight)
+                        .padding(horizontal = 32.dp, vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    head(Modifier)
+                    keys(Modifier)
                 }
             }
         }
@@ -1020,6 +1045,9 @@ internal class TallestAtWidth {
     }
 }
 
+/** How tall the keys are: lower when the phone is on its side. */
+private val LocalKeyHeight = compositionLocalOf { 68.dp }
+
 /** One keypad key: 68dp tall, 22dp corners. */
 @Composable
 private fun PadKey(
@@ -1035,7 +1063,7 @@ private fun PadKey(
     Box(
         modifier
             .fillMaxWidth()
-            .height(68.dp)
+            .height(LocalKeyHeight.current)
             .background(container, shape)
             .then(if (border != null) Modifier.border(1.dp, border, shape) else Modifier)
             // After the background: drawn inside the clip, it was gone once a pressed key had been disabled and enabled again.
