@@ -4,9 +4,10 @@ import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Sign-ins Home Assistant itself has refused (never what a proxy or a page in between answered), so that nothing sends one again by itself (a network change, a widget, the background
- * connection): some servers block an address after a few tries. Until you sign in again, reload the page or HomeCtrl starts
- * anew. For the address it was refused at: at the server's other address it goes out once too.
+ * Sign-ins Home Assistant itself has refused, so that nothing sends one again by itself (a network change, a widget, the
+ * background connection): some servers block an address after a few tries. Never what a proxy or a page in between
+ * answered. It ends when you sign in again, reload the page or HomeCtrl starts anew. It counts for the address it was
+ * refused at: at the server's other address the sign-in goes out once too.
  */
 class Refused {
     private val signIns: MutableSet<Pair<String, String>> = ConcurrentHashMap.newKeySet()
