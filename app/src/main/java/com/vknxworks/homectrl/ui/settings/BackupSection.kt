@@ -59,6 +59,7 @@ fun BackupGroup() {
             // Read now: Android may have ended the app behind its file page. What only counts while yours can't be read isn't yours.
             val own = c.settings.ownOrNull()
             if (own == null) {
+                withContext(Dispatchers.IO) { com.vknxworks.homectrl.data.ChosenFile.deleteIfEmpty(app.contentResolver, uri) }
                 withContext(Dispatchers.Main) { Toast.makeText(app, R.string.settings_unreadable, Toast.LENGTH_LONG).show() }
                 return@launch
             }
