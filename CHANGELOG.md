@@ -6,8 +6,15 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## v0.3.4 (2026-12-26)
 
+### Changed
+- **Turning on fingerprint unlock asks for your PIN first.** That way nobody can add their own finger while the app happens to be open. If it is on already, nothing changes.
+
 ### Fixed
 - **A tap on the widget or a quick-settings tile after a short pause no longer fails.** Some proxies end a connection after a few seconds without use. A tap there, or a report from this phone to Home Assistant, sent just after that could fail, although Home Assistant was there. These now get their own connection, and still go out only once. Taps inside the app weren't affected.
+- If HomeCtrl locked in the very moment your PIN was being checked to change it or to turn the lock off, the lock page stayed in front, but your saved sign-ins were readable to the app behind it. Found by reading the code. It stays locked now.
+- Turning the lock off is refused when the app locks at that same moment, so that nothing it protects can get lost.
+- Back and Cancel no longer leave a PIN page while your PIN is being checked or saved. The page says "Saving…" meanwhile.
+- The PIN keys no longer move when a longer message comes or goes.
 
 ## v0.3.3 (2026-12-25)
 

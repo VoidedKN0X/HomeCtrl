@@ -117,19 +117,7 @@ private fun PrivacyAndSecurityGroup(settings: AppSettings, set: ((AppSettings) -
                 checked = c.vault.biometricEnabled,
                 icon = Icons.Outlined.Fingerprint,
             ) { on ->
-                if (!on) {
-                    c.vault.disableBiometric()
-                } else if (bioAvailable) {
-                    val activity = context.findActivity()
-                    val cipher = c.vault.biometricEnrolCipher()
-                    if (activity == null || cipher == null) {
-                        Toast.makeText(context, context.getString(R.string.lock_fingerprint_setup_failed), Toast.LENGTH_SHORT).show()
-                    } else {
-                        AppLock.biometricPrompt(activity, context.getString(R.string.lock_fingerprint_enable_title), context.getString(R.string.lock_fingerprint_enable_subtitle), cipher) { unlocked ->
-                            if (!c.vault.finishBiometricEnrol(unlocked)) Toast.makeText(context, context.getString(R.string.lock_fingerprint_setup_failed), Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                }
+                if (!on) c.vault.disableBiometric() else if (bioAvailable) AppLock.request = PinRequest.FINGERPRINT
             }
             GroupChoice(stringResource(R.string.lock_again), LockTimeout.entries.map { it to stringResource(it.label) }, settings.lockTimeout, icon = Icons.Outlined.Timer) { t -> set { it.copy(lockTimeout = t) } }
             GroupSwitch(stringResource(R.string.private_notifications), stringResource(R.string.private_notifications_sub), settings.privateNotifications, Icons.Outlined.Notifications) { on -> set { it.copy(privateNotifications = on) } }

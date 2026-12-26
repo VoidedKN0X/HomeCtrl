@@ -85,17 +85,10 @@ class AppContainer(val context: Context) {
         com.vknxworks.homectrl.notify.FavouritesWidget.changed(context)
     }
 
-    /** Turns the app lock off (after the PIN was confirmed): everything goes back to the data key. Throws, still on, when it can't. */
+    /** Turns the app lock off (after the PIN was confirmed): everything goes back to the data key. Throws, still on, when it can't or the app locked. */
     suspend fun disableLock() {
         withContext(Dispatchers.Default) {
-            try {
-                servers.unsealAll()
-                vault.disable()
-            } catch (e: Exception) {
-                // Still on: sealed again at once. What can't be saved now either is sealed at the next unlock.
-                servers.resealAll()
-                throw e
-            }
+            vault.turnOff(sealAgain = { servers.resealAll() }) { servers.unsealAll() }
         }
         hub.restartAll()
         com.vknxworks.homectrl.notify.FavouritesWidget.changed(context)
