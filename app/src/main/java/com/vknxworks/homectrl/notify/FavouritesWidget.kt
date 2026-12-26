@@ -110,8 +110,10 @@ object FavouritesWidget {
 
     private fun enqueue(context: Context, work: Intent) {
         if (ids(context).isEmpty() || context.container.vault.enabled || server(context) == null) return
-        // Without a network nothing waits for one: it says so and stops.
-        if (context.getSystemService(ConnectivityManager::class.java)?.activeNetwork == null) return draw(context, failed = true)
+        // Without a network, or on a Wi-Fi that wants you to sign in on its own page first, nothing waits: it says so and stops.
+        val cm = context.getSystemService(ConnectivityManager::class.java)
+        val now = cm?.activeNetwork ?: return draw(context, failed = true)
+        if (cm.getNetworkCapabilities(now)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL) == true) return draw(context, failed = true)
         // Any network, also one without internet: Home Assistant is often at home. NETWORK_TYPE_ANY waits until Android has reached the internet.
         val network = NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build()
         val job = JobInfo.Builder(JOB, ComponentName(context, FavouritesWidgetJob::class.java)).setExpedited(true).setRequiredNetwork(network).build()
