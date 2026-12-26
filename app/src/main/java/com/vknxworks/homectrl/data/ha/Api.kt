@@ -528,7 +528,7 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
             val once = body?.let { Once(it.toRequestBody(JSON)) }
             val req = Request.Builder().url(u.resolve(path.trimStart('/')) ?: u).header("Authorization", "Bearer $token")
                 .method(method, once).build()
-            val r = sentOnce(once) { io { (if (long) lc else http).newCall(req).await() } }
+            val r = sentOnce(once) { io { (if (once != null) http.forChanges() else if (long) lc else http).newCall(req).await() } }
             if (once != null) notRedirected(r, method)
             if (r.code == 401) {
                 r.close()
@@ -580,7 +580,7 @@ class Session(server: Server, tokens: Tokens?, private val store: ServerStore?) 
         val (_, http, _) = base ?: throw ApiError.Network
         val once = Once(body.toString().toRequestBody(JSON))
         val req = Request.Builder().url(url).post(once).build()
-        return sentOnce(once) { io { http.newCall(req).await().use { notRedirected(it, "POST"); it.code to it.bytesAtMost(MAX_JSON_BYTES) } } }
+        return sentOnce(once) { io { http.forChanges().newCall(req).await().use { notRedirected(it, "POST"); it.code to it.bytesAtMost(MAX_JSON_BYTES) } } }
     }
 
     /** POST a form without a token (auth endpoints). */

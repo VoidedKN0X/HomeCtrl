@@ -4,6 +4,11 @@ What changed in each HomeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.3.4 (2026-12-26)
+
+### Fixed
+- **A tap after a short pause no longer fails.** Some proxies end a connection after a few seconds without use. A switch, a scene or a report from this phone sent just after that could fail, although Home Assistant was there. Changes now get their own connection, and still go out only once.
+
 ## v0.3.3 (2026-12-25)
 
 Checked before this release was published, on a Samsung Galaxy S9 with a made-up Home Assistant server. A build like the released one, updated from 0.3.2 with the app lock on: the PIN and the sign-in were kept, and a wrong PIN was refused; on its own, the lock turned on, off and on again. A test build with a made-up confirmation instead of the phone's screen lock: after signing in on Home Assistant's page, and with access that runs out quickly, HomeCtrl renewed it at each of three restarts and stayed signed in; with a damaged lock file the PIN still worked; while the list of servers couldn't be read, HomeCtrl said so, left the file as it was and refused a new server (it gave full storage as the reason), Try again brought the server back once the file could be read, and Start over kept the unreadable file under another name; a damaged list was put aside, and HomeCtrl said so. "Forgot PIN?" removed the server, the files put aside and the lock. Not tried on a phone: full storage, damaged settings with this version, a change that is sent on to another address, signing out with something that can't be deleted, late answers after signing out, two addresses, notifications, and the fingerprint with this version.
