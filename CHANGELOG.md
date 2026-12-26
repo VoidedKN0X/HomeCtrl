@@ -7,7 +7,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 ## v0.3.4 (2026-12-26)
 
 ### Fixed
-- **A tap after a short pause no longer fails.** Some proxies end a connection after a few seconds without use. A switch, a scene or a report from this phone sent just after that could fail, although Home Assistant was there. Changes now get their own connection, and still go out only once.
+- **A tap on the widget or a quick-settings tile after a short pause no longer fails.** Some proxies end a connection after a few seconds without use. A tap there, or a report from this phone to Home Assistant, sent just after that could fail, although Home Assistant was there. These now get their own connection, and still go out only once. Taps inside the app weren't affected.
 
 ## v0.3.3 (2026-12-25)
 
