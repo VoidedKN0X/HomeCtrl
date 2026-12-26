@@ -123,7 +123,8 @@ fun BackupGroup() {
                             b.wallpaperColour?.let { PulseAccent.set(it) }
                             b.reduceTransparency?.let { PulseAccent.changeReduceTransparency(it) }
                         }
-                        withContext(Dispatchers.Main) { Toast.makeText(app, if (saved) R.string.backup_restored else R.string.settings_unreadable_failed, Toast.LENGTH_LONG).show() }
+                        // What couldn't be saved says so itself.
+                        if (saved) withContext(Dispatchers.Main) { Toast.makeText(app, R.string.backup_restored, Toast.LENGTH_LONG).show() }
                     }
                 }) { Text(stringResource(R.string.backup_restore_confirm)) }
             },
