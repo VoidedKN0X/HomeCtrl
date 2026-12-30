@@ -11,6 +11,7 @@ import com.vknxworks.homectrl.data.ha.Sealer
 import com.vknxworks.homectrl.data.ha.Server
 import com.vknxworks.homectrl.data.ha.ServerStore
 import com.vknxworks.homectrl.data.lock.LockVault
+import com.vknxworks.homectrl.data.lock.SealNow
 import com.vknxworks.homectrl.data.settings.SettingsRepository
 import com.vknxworks.homectrl.notify.Background
 import com.vknxworks.homectrl.ui.lock.AppLock
@@ -36,8 +37,12 @@ class AppContainer(val context: Context) {
     /** The app lock's PIN and fingerprint key (the shared Ctrl series lock). */
     val vault = LockVault(context, "homectrl")
 
+    /** Whether a sign-in that is written now may be sealed with the lock: not while it is being turned off. */
+    private val sealNow = SealNow { vault.enabled }
+
     private val sealer = object : Sealer {
         override val lockEnabled: Boolean get() = vault.enabled
+        override val sealNow: Boolean get() = this@AppContainer.sealNow()
         override fun lockSeal(plain: String): String? = vault.seal(plain)
         override fun lockOpen(sealed: String): String? = vault.open(sealed)
         override fun isLockSealed(v: String): Boolean = LockVault.isSealed(v)
@@ -88,7 +93,7 @@ class AppContainer(val context: Context) {
     /** Turns the app lock off (after the PIN was confirmed): everything goes back to the data key. Throws, still on, when it can't or the app locked. */
     suspend fun disableLock() {
         withContext(Dispatchers.Default) {
-            vault.turnOff(sealAgain = { servers.resealAll() }) { servers.unsealAll() }
+            sealNow.turnOff(vault, sealAgain = { servers.resealAll() }) { servers.unsealAll() }
         }
         hub.restartAll()
         com.vknxworks.homectrl.notify.FavouritesWidget.changed(context)

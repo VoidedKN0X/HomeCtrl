@@ -2,7 +2,6 @@ package com.vknxworks.homectrl.ui.components
 
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,7 +28,7 @@ fun ServersNotice(c: AppContainer) {
     var later by rememberSaveable { mutableStateOf(false) }
     when (trouble) {
         Trouble.NONE -> Unit
-        Trouble.DAMAGED -> AlertDialog(
+        Trouble.DAMAGED -> CtrlAlertDialog(
             onDismissRequest = c.servers::dismissDamaged,
             title = { Text(stringResource(R.string.servers_damaged)) },
             text = { Text(stringResource(R.string.servers_damaged_body), Modifier.verticalScroll(rememberScrollState())) },
@@ -60,7 +59,7 @@ private fun Unread(c: AppContainer, onDismiss: () -> Unit) {
         }
     }
 
-    AlertDialog(
+    CtrlAlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(stringResource(if (sure) R.string.servers_unread_sure else R.string.servers_unread)) },
         text = {

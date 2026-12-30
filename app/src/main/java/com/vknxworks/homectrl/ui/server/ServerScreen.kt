@@ -189,7 +189,7 @@ fun ServerScreen(id: String) {
                 }
             }
             if (s.pins.isNotEmpty()) Group(stringResource(R.string.trusted_certs), footer = stringResource(R.string.trusted_certs_footer)) {
-                for ((k, sha) in s.pins) GroupRow(k, Tls.pretty(sha).take(47) + "…", icon = Icons.Outlined.VerifiedUser, trailing = {
+                for ((k, sha) in s.pins) GroupRow(k, Tls.pretty(sha).take(47) + "…", icon = Icons.Outlined.VerifiedUser, wordButton = true, trailing = {
                     TextButton(onClick = { update { it.copy(pins = it.pins - k) } }) { Text(stringResource(R.string.forget), color = CtrlColors.Error) }
                 })
             }

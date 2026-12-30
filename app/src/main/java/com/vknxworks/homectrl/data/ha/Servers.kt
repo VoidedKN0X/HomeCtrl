@@ -99,6 +99,8 @@ class UnreadableException(val busy: Boolean) : Exception(if (busy) "the secure s
  */
 interface Sealer {
     val lockEnabled: Boolean
+    /** Whether what is written now is sealed with the lock: asked under the store's own lock, see [com.vknxworks.homectrl.data.lock.SealNow]. */
+    val sealNow: Boolean
     /** Sealed with the app lock, or null while locked. */
     fun lockSeal(plain: String): String?
     fun lockOpen(sealed: String): String?
@@ -279,9 +281,10 @@ class ServerStore(
         return String(sealer.dataOpen(sealed) ?: throw UnreadableException(sealer.dataBusy))
     }
 
+    /** Only under this store's own lock, until it is written. */
     private fun sealFor(s: Server, plain: String): String {
         if (plain.isEmpty()) return ""
-        if (sealer.lockEnabled && !s.background) return sealer.lockSeal(plain) ?: throw LockedException()
+        if (sealer.sealNow && !s.background) return sealer.lockSeal(plain) ?: throw LockedException()
         return dataSeal(plain)
     }
 
@@ -315,6 +318,7 @@ class ServerStore(
     }
 
     /** A new server with its first tokens. */
+    @Synchronized
     fun add(s: Server, t: Tokens) {
         val sealed = sealFor(s, JsonFormat.encodeToString(Tokens.serializer(), t))
         save(s.copy(secret = sealed))
@@ -363,7 +367,7 @@ class ServerStore(
         var all = true
         for (s in list()) runCatching {
             // Only what is sealed the other way: this runs at every unlock.
-            fun right(v: String) = v.isEmpty() || sealer.isLockSealed(v) == (sealer.lockEnabled && !s.background)
+            fun right(v: String) = v.isEmpty() || sealer.isLockSealed(v) == (sealer.sealNow && !s.background)
             val tok = if (right(s.secret)) s.secret else resealed(s.secret) { sealFor(s, it) }
             val reg = if (right(s.registration)) s.registration else resealed(s.registration) { sealFor(s, it) }
             if (tok != s.secret || reg != s.registration) if (!updateOrKeep(s.id) { it.copy(secret = tok, registration = reg) }) all = false

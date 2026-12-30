@@ -52,6 +52,9 @@ class ServersTest {
     private class FakeSealer(var lock: Boolean, var open: Boolean) : Sealer {
         val key = ByteArray(32) { it.toByte() }
         override val lockEnabled get() = lock
+        var leaving = false
+        var whenAsked = {}
+        override val sealNow: Boolean get() { whenAsked(); return lock && !leaving }
         override fun lockSeal(plain: String) = if (open) lockNo + plain.reversed() else null
         override fun lockOpen(sealed: String) = if (open && sealed.startsWith(lockNo)) sealed.removePrefix(lockNo).reversed() else null
         override fun isLockSealed(v: String) = v.startsWith("VAULT:")
@@ -98,6 +101,52 @@ class ServersTest {
     }
 
     private fun why(f: () -> Unit): Exception = try { f(); error("opened") } catch (e: LockedException) { e } catch (e: UnreadableException) { e } catch (e: ListNotSavedException) { e }
+
+    /** Sealed with the lock in the moment it goes off, they would be lost with its key. */
+    @Test
+    fun tokensRenewedWhileTheLockGoesOffStayReadable() {
+        val sealer = FakeSealer(lock = true, open = true)
+        val store = ServerStore(Files.createTempDirectory("servers").toFile(), sealer)
+        // Decided outside the store's own lock, the answer could be out of date when they are written.
+        var asked = 0
+        sealer.whenAsked = { asked++; assertTrue(Thread.holdsLock(store)) }
+        store.add(Server(id = "a", internalUrl = "http://h:8123"), Tokens("one", "refresh", 0))
+        assertTrue(sealer.isLockSealed(store.get("a")!!.secret))
+        sealer.leaving = true
+        store.unsealAll()
+        store.renewTokens("a", Tokens("two", "refresh", 0))
+        assertTrue(store.setRegistration("a", Registration(webhookId = "w")))
+        store.resealAll()
+        for (v in listOf(store.get("a")!!.secret, store.get("a")!!.registration)) assertFalse(sealer.isLockSealed(v))
+        assertEquals("two", store.tokens("a").accessToken)
+        // It stays on after all.
+        sealer.leaving = false
+        assertTrue(store.resealAll())
+        for (v in listOf(store.get("a")!!.secret, store.get("a")!!.registration)) assertTrue(sealer.isLockSealed(v))
+        assertTrue(asked >= 5)
+    }
+
+    /** Its key went with the lock: "locked" would leave you in front of an app without a lock where nothing works. */
+    @Test
+    fun sealedWithALockThatIsOffAsksToSignInAgain() {
+        val sealer = FakeSealer(lock = true, open = true)
+        val store = ServerStore(Files.createTempDirectory("servers").toFile(), sealer)
+        store.add(Server(id = "a", internalUrl = "http://h:8123"), Tokens("one", "refresh", 0))
+        assertTrue(store.setRegistration("a", Registration(webhookId = "w")))
+        val sealed = store.get("a")!!
+        sealer.open = false
+        assertTrue(why { store.tokens("a") } is LockedException)
+        sealer.lock = false
+        for (read in listOf({ store.tokens("a") }, { store.registration("a") })) {
+            val e = why { read() } as UnreadableException
+            assertFalse(e.busy)
+            assertEquals(ApiError.SignInLost, ApiError.from(e))
+        }
+        // As saved until the new sign-in takes its place.
+        assertEquals(sealed, store.get("a"))
+        store.setTokens("a", Tokens("two", "refresh2", 0))
+        assertEquals("two", store.tokens("a").accessToken)
+    }
 
     @Test
     fun aKeyThatDoesntAnswerOrIsLostChangesNothing() {

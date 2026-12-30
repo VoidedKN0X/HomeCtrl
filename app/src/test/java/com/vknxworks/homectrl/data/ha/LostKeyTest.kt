@@ -23,6 +23,7 @@ class LostKeyTest {
         val keys = DataKeyStore(dir, hw)
         return ServerStore(dir, object : Sealer {
             override val lockEnabled = false
+            override val sealNow = false
             override fun lockSeal(plain: String): String? = null
             override fun lockOpen(sealed: String): String? = null
             override fun isLockSealed(v: String) = false

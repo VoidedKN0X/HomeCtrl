@@ -1,5 +1,6 @@
 package com.vknxworks.homectrl.ui.settings
 
+import com.vknxworks.homectrl.ui.components.textLines
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -113,7 +114,7 @@ fun YouScreen() {
                 ) { androidx.compose.material3.Icon(Icons.Outlined.Home, null, Modifier.size(34.dp), tint = CtrlColors.OnAccent) }
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(active?.userName?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.you_title), style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(active?.userName?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.you_title), style = MaterialTheme.typography.headlineSmall, maxLines = textLines(2), overflow = TextOverflow.Ellipsis)
                     Text(active?.title() ?: stringResource(R.string.home_assistant), style = CtrlType.Data, color = CtrlColors.Muted)
                     if (active != null) {
                         val f = shell as? com.vknxworks.homectrl.ui.web.ShellState.Failed

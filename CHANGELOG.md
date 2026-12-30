@@ -4,6 +4,16 @@ What changed in each HomeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.3.5 (2026-12-30)
+
+CHECKED
+
+### Fixed
+- **Turning the app lock off could lose a server's sign-in.** If Home Assistant renewed it in the moment the lock went off, the new one was saved with the lock's key, which is deleted right after. At the next start HomeCtrl asked you to sign in again.
+- With the phone on its side, or with large text, a question uses more of the screen and scrolls as a whole, so that a long one can be read to its end. Buttons that don't fit beside each other stand under each other.
+- With large text, titles, names, settings and buttons get more lines instead of ending in dots.
+- The bars at the top and bottom of the screen keep readable icons while a list or menu is open.
+
 ## v0.3.4 (2026-12-27)
 
 Checked before this release was published, with made-up Home Assistant servers. On a Samsung Galaxy S9 with a build like the released one: updated from 0.3.3 with the app lock on, the PIN and the sign-in were kept and a wrong PIN was refused; the PIN was changed, with a wrong old PIN, one that is too easy, and Back pressed while it was checked and saved; the lock was turned off and on again, with a restart after each; "Forgot PIN?" removed the server and the lock. A refused token went out once at a new start, and typed in again it connected at once. The favourites widget and a tile for a scene on a normal Wi-Fi: every tap switched once, and with a Home Assistant that didn't answer the widget said "No answer" and the tile turned grey. The PIN keys on their side in German with large text, and the settings page in light and dark, also with large text. In test builds on the S9: the settings saved to a file after Android had ended HomeCtrl behind the page for choosing it; with damaged settings no new file was left, and an earlier good file stayed as it was; a switch that couldn't be saved said so and went back; the keys after a wrong PIN; turning on the fingerprint, with a pretended one. The lock page was also opened on a phone with ColorOS, updated from 0.3.3. On an Android emulator, with a made-up Home Assistant: on a Wi-Fi without internet every tap on the widget switched, 0.3.3 sent nothing there; behind a sign-in page nothing was sent. A page in between that refused, after which HomeCtrl connected by itself; a refusal by Home Assistant with no second sign-in after network changes and unlocks, one more with "Reload page", and signing in again; two addresses; the widget and the tile while a refusal stood; a pretended fingerprint in Android's own prompt; and "Forgot PIN?" with a real screen lock, which removed nothing until the screen lock was given. **Not tried:** a real Home Assistant server, a real proxy or VPN, a real finger, "Forgot PIN?" on a phone with a screen lock, and a phone with full storage. What happens when HomeCtrl locks while your PIN is being checked was tested with unit tests only.
