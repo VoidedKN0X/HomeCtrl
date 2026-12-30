@@ -225,7 +225,7 @@
     <string name="lock_forgot_body">Die PIN lässt sich nicht wiederherstellen, weil sie deine Anmeldung verschlüsselt. HomeCtrl entfernt deine Home-Assistant-Server und ihre Anmeldung von diesem Handy. In Home Assistant selbst ändert sich nichts. Ist auf deinem Handy ein Fingerabdruck eingerichtet, bestätigst du zuerst damit.</string>
     <string name="lock_forgot_confirm">Server entfernen und zurücksetzen</string>
     <string name="lock_enable_intro">Mindestens {a0} Ziffern, anders als die PIN deines Handys. Vergisst du sie, kommst du nur wieder rein, indem du dich erneut bei deinen Servern anmeldest.</string>
-    <string name="privacy_footer">HomeCtrl hat keine Analysen oder Tracking. Es verbindet sich nur mit den Home-Assistant-Servern, die du hinzufügst.</string>
+    <string name="privacy_footer">HomeCtrl hat keine Analysen oder Tracking. Es verbindet sich nur mit den Home-Assistant-Servern, die du hinzufügst. Was deine Dashboards von anderen Websites zeigen, wird von dort geladen.</string>
     <string name="backup_footer">Nur die Einstellungen von HomeCtrl kommen in die Datei: keine Server, keine Anmeldung, keine PIN und keine Schlüssel.</string>
     <string name="backup_save_sub">Optionen für Home, Darstellung und Datenschutz</string>
     <string name="backup_restore_body">Gespeichert am %1$s.\n\nDas ersetzt deine Home-Einstellungen und die Darstellung.\n\nDatenschutzeinstellungen können nur strenger werden: Die Datei kann die erneute Sperre früher machen oder private Benachrichtigungen und das Ausblenden einschalten, nie umgekehrt. Deine Server, die App-Sperre und deine PIN ändern sich nicht.</string>
@@ -248,7 +248,7 @@
     <string name="reload_page_sub">Lädt die Seite von Home Assistant neu</string>
     <string name="ha_settings_sub">Geräte, Automationen, Add-ons, Benutzer und alles andere</string>
     <string name="welcome_body">HomeCtrl zeigt dein Home Assistant genau so, wie es ist: jedes Dashboard und jede Karte, Einstellungen, Add-ons und Automationen. Dazu bekommst du eine verschlüsselte Anmeldung, eine App-Sperre und deine Benachrichtigungen.</string>
-    <string name="welcome_privacy">HomeCtrl spricht nur mit deinem eigenen Server. Deine Anmeldung wird verschlüsselt gespeichert, mit einem Schlüssel in der sicheren Hardware des Handys.</string>
+    <string name="welcome_privacy">HomeCtrl selbst spricht nur mit deinem eigenen Server. Deine Anmeldung wird verschlüsselt gespeichert, mit einem Schlüssel in der sicheren Hardware des Handys.</string>
     <string name="signed_in_browser">Mit deinem Home-Assistant-Konto angemeldet</string>
     <string name="tile_group">Kachel in den Schnelleinstellungen</string>
     <string name="tile_entity">Entität</string>

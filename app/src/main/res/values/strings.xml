@@ -254,7 +254,7 @@
     <string name="lock_forgot_body">The PIN can\'t be recovered, because it encrypts your sign-in. HomeCtrl will remove your Home Assistant servers and their sign-in from this phone. Nothing changes in Home Assistant itself. If your phone has a fingerprint set up, you\'ll confirm with it first.</string>
     <string name="lock_forgot_confirm">Remove servers and reset</string>
     <string name="lock_enable_intro">At least %1$d digits, different from your phone\'s PIN. If you forget it, the only way back in is to sign in to your servers again.</string>
-    <string name="privacy_footer">HomeCtrl has no analytics or tracking. It only connects to the Home Assistant servers you add.</string>
+    <string name="privacy_footer">HomeCtrl has no analytics or tracking. It only connects to the Home Assistant servers you add. What your dashboards show from other websites is loaded from there.</string>
     <string name="backup_footer">Only HomeCtrl\'s settings go in the file: no servers, no sign-in, no PIN and no keys.</string>
     <string name="backup_save_sub">Home, appearance and privacy options</string>
     <string name="backup_restore_body">Saved on %1$s.\n\nThis replaces your Home settings and appearance.\n\nPrivacy settings can only get stricter: the file can make Lock again sooner or turn private notifications and hiding on, never the other way round. Your servers, the app lock and your PIN don\'t change.</string>
@@ -277,7 +277,7 @@
     <string name="reload_page_sub">Loads Home Assistant\'s page again</string>
     <string name="ha_settings_sub">Devices, automations, add-ons, users and everything else</string>
     <string name="welcome_body">HomeCtrl shows your Home Assistant exactly as it is: every dashboard and card, settings, add-ons and automations. Around it you get an encrypted sign-in, an app lock and your notifications.</string>
-    <string name="welcome_privacy">HomeCtrl only talks to your own server. Your sign-in is kept encrypted with a key in the phone\'s secure hardware.</string>
+    <string name="welcome_privacy">HomeCtrl itself only talks to your own server. Your sign-in is kept encrypted with a key in the phone\'s secure hardware.</string>
     <string name="signed_in_browser">Signed in with your Home Assistant account</string>
     <string name="tile_group">Quick Settings tile</string>
     <string name="tile_entity">Entity</string>

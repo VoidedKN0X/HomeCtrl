@@ -225,7 +225,7 @@
     <string name="lock_forgot_body">Le code PIN ne peut pas être récupéré, car il chiffre votre connexion. HomeCtrl supprimera vos serveurs Home Assistant et leur connexion de ce téléphone. Rien ne change dans Home Assistant lui-même. Si une empreinte est configurée sur votre téléphone, vous confirmerez d\'abord avec elle.</string>
     <string name="lock_forgot_confirm">Supprimer les serveurs et réinitialiser</string>
     <string name="lock_enable_intro">Au moins {a0} chiffres, différent du code PIN de votre téléphone. Si vous l\'oubliez, la seule solution est de vous reconnecter à vos serveurs.</string>
-    <string name="privacy_footer">HomeCtrl n\'a ni statistiques ni pistage. Elle ne se connecte qu\'aux serveurs Home Assistant que vous ajoutez.</string>
+    <string name="privacy_footer">HomeCtrl n\'a ni statistiques ni pistage. Elle ne se connecte qu\'aux serveurs Home Assistant que vous ajoutez. Ce que vos tableaux de bord affichent d\'autres sites web est chargé depuis ces sites.</string>
     <string name="backup_footer">Seuls les réglages de HomeCtrl vont dans le fichier : pas de serveurs, pas de connexion, pas de code PIN ni de clés.</string>
     <string name="backup_save_sub">Options d\'accueil, d\'apparence et de confidentialité</string>
     <string name="backup_restore_body">Enregistré le %1$s.\n\nCela remplace vos réglages d\'accueil et l\'apparence.\n\nLes réglages de confidentialité ne peuvent que devenir plus stricts : le fichier peut rendre le verrouillage plus rapide ou activer les notifications privées et le masquage, jamais l\'inverse. Vos serveurs, le verrouillage de l\'app et votre code PIN ne changent pas.</string>
@@ -248,7 +248,7 @@
     <string name="reload_page_sub">Charge à nouveau la page de Home Assistant</string>
     <string name="ha_settings_sub">Appareils, automatisations, modules complémentaires, utilisateurs et tout le reste</string>
     <string name="welcome_body">HomeCtrl affiche votre Home Assistant tel qu\'il est : chaque tableau de bord et chaque carte, les paramètres, les modules complémentaires et les automatisations. Autour : une connexion chiffrée, un verrouillage de l\'app et vos notifications.</string>
-    <string name="welcome_privacy">HomeCtrl ne parle qu\'à votre propre serveur. Votre connexion est conservée chiffrée avec une clé dans le matériel sécurisé du téléphone.</string>
+    <string name="welcome_privacy">HomeCtrl même ne parle qu\'à votre propre serveur. Votre connexion est conservée chiffrée avec une clé dans le matériel sécurisé du téléphone.</string>
     <string name="signed_in_browser">Connecté avec votre compte Home Assistant</string>
     <string name="tile_group">Bloc Réglages rapides</string>
     <string name="tile_entity">Entité</string>

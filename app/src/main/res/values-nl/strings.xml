@@ -221,7 +221,7 @@
     <string name="lock_forgot_body">De pincode kan niet worden hersteld, want hij versleutelt je aanmelding. HomeCtrl verwijdert je Home Assistant-servers en hun aanmelding van deze telefoon. In Home Assistant zelf verandert niets. Heeft je telefoon een vingerafdruk ingesteld, dan bevestig je eerst daarmee.</string>
     <string name="lock_forgot_confirm">Servers verwijderen en resetten</string>
     <string name="lock_enable_intro">Minstens {a0} cijfers, anders dan de pincode van je telefoon. Vergeet je hem, dan kom je alleen weer binnen door opnieuw aan te melden bij je servers.</string>
-    <string name="privacy_footer">HomeCtrl heeft geen analyses of tracking. Het maakt alleen verbinding met de Home Assistant-servers die je toevoegt.</string>
+    <string name="privacy_footer">HomeCtrl heeft geen analyses of tracking. Het maakt alleen verbinding met de Home Assistant-servers die je toevoegt. Wat je dashboards van andere websites tonen, wordt daarvandaan geladen.</string>
     <string name="backup_footer">Alleen de instellingen van HomeCtrl gaan in het bestand: geen servers, geen aanmelding, geen pincode en geen sleutels.</string>
     <string name="backup_save_sub">Opties voor Home, weergave en privacy</string>
     <string name="backup_restore_body">Opgeslagen op %1$s.\n\nDit vervangt je Home-instellingen en weergave.\n\nPrivacy-instellingen kunnen alleen strenger worden: het bestand kan Opnieuw vergrendelen eerder maken of privémeldingen en verbergen aanzetten, nooit andersom. Je servers, de app-vergrendeling en je pincode veranderen niet.</string>
@@ -244,7 +244,7 @@
     <string name="reload_page_sub">Laadt de pagina van Home Assistant opnieuw</string>
     <string name="ha_settings_sub">Apparaten, automatiseringen, add-ons, gebruikers en al de rest</string>
     <string name="welcome_body">HomeCtrl toont je Home Assistant precies zoals het is: elk dashboard en elke kaart, instellingen, add-ons en automatiseringen. Daaromheen krijg je een versleutelde login, een app-vergrendeling en je meldingen.</string>
-    <string name="welcome_privacy">HomeCtrl praat alleen met je eigen server. Je login wordt versleuteld bewaard met een sleutel in de beveiligde hardware van de telefoon.</string>
+    <string name="welcome_privacy">HomeCtrl zelf praat alleen met je eigen server. Je login wordt versleuteld bewaard met een sleutel in de beveiligde hardware van de telefoon.</string>
     <string name="signed_in_browser">Ingelogd met je Home Assistant-account</string>
     <string name="tile_group">Tegel in Snelle instellingen</string>
     <string name="tile_entity">Entiteit</string>
