@@ -6,7 +6,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## v0.3.5 (2026-12-30)
 
-CHECKED
+Checked before this release was published, with test copies that reach only a made-up server on a computer, and without a crash of HomeCtrl. **On a Samsung Galaxy S9,** with copies shrunk like the released one: updated from 0.3.4 with the app lock on, where the PIN was kept; the app lock turned off and on again, each with a restart; the lock turned off while the server was answering with a new sign-in, where 0.3.4 lost it and 0.3.5 kept it; the settings at the largest text upright, and on their side at the largest and at the normal text. **On an Android emulator,** with copies that measure every page: German and French at the largest text upright, German on its side at the largest and at the normal text, with the lists and questions open. **Not tried:** a real Home Assistant server, its dashboards, and a real finger.
 
 ### Fixed
 - **Turning the app lock off could lose a server's sign-in.** If Home Assistant renewed it in the moment the lock went off, the new one was saved with the lock's key, which is deleted right after. At the next start HomeCtrl asked you to sign in again.

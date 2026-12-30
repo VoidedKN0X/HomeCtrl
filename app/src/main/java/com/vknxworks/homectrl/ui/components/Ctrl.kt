@@ -124,7 +124,7 @@ fun StatusDot(active: Boolean, modifier: Modifier = Modifier, color: Color = if 
 @Composable
 fun StatusTag(text: String, active: Boolean, modifier: Modifier = Modifier, color: Color = if (active) CtrlColors.AccentText else CtrlColors.Inactive) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(text.uppercase(), style = CtrlType.Status, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text.uppercase(), style = CtrlType.Status, color = color, maxLines = textLines(1), overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         Spacer(Modifier.width(8.dp))
         StatusDot(active)
     }
