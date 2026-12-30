@@ -248,7 +248,7 @@
     <string name="reload_page_sub">Charge à nouveau la page de Home Assistant</string>
     <string name="ha_settings_sub">Appareils, automatisations, modules complémentaires, utilisateurs et tout le reste</string>
     <string name="welcome_body">HomeCtrl affiche votre Home Assistant tel qu\'il est : chaque tableau de bord et chaque carte, les paramètres, les modules complémentaires et les automatisations. Autour : une connexion chiffrée, un verrouillage de l\'app et vos notifications.</string>
-    <string name="welcome_privacy">HomeCtrl même ne parle qu\'à votre propre serveur. Votre connexion est conservée chiffrée avec une clé dans le matériel sécurisé du téléphone.</string>
+    <string name="welcome_privacy">HomeCtrl elle-même ne parle qu\'à votre propre serveur. Votre connexion est conservée chiffrée avec une clé dans le matériel sécurisé du téléphone.</string>
     <string name="signed_in_browser">Connecté avec votre compte Home Assistant</string>
     <string name="tile_group">Bloc Réglages rapides</string>
     <string name="tile_entity">Entité</string>
