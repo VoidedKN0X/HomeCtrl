@@ -4,6 +4,13 @@ What changed in each HomeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.3.6 (2026-12-31)
+
+Checked before this release was published, with test copies shrunk like the released one that reach only a made-up server on a computer, and without a crash of HomeCtrl. **On a Samsung Galaxy S9:** updated from 0.3.5 with the app lock on, where the PIN and the sign-in were kept; the app lock turned off and on again, each with a restart; the settings at the largest text upright, and on their side at the largest and at the normal text. **On an Android emulator:** the new sentences in English, Dutch, German and French, on the welcome page and in the settings, at the normal and the largest text. **Not tried:** a real Home Assistant server, its dashboards, and a real finger.
+
+### Changed
+- **"Privacy" in the settings also says that what your dashboards show from other websites is loaded from there.** Home Assistant's page does that by itself, for example for a picture or map on a card. HomeCtrl did already let it; the text only named your own servers. The welcome page now says that HomeCtrl itself only talks to your own server.
+
 ## v0.3.5 (2026-12-30)
 
 Checked before this release was published, with test copies that reach only a made-up server on a computer, and without a crash of HomeCtrl. **On a Samsung Galaxy S9,** with copies shrunk like the released one: updated from 0.3.4 with the app lock on, where the PIN was kept; the app lock turned off and on again, each with a restart; the lock turned off while the server was answering with a new sign-in, where 0.3.4 lost it and 0.3.5 kept it; the settings at the largest text upright, and on their side at the largest and at the normal text. **On an Android emulator,** with copies that measure every page: German and French at the largest text upright, German on its side at the largest and at the normal text, with the lists and questions open. **Not tried:** a real Home Assistant server, its dashboards, and a real finger.
