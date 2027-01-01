@@ -4,6 +4,13 @@ What changed in each HomeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.3.7 (2027-01-01)
+
+Checked before this release was published, with a made-up Home Assistant server, with builds shrunk like the released one, and without a crash. **On a Samsung Galaxy S9:** updated from 0.3.6 with the app lock on, where a wrong PIN was refused and the right one opened the app. Also there: the list "Lock again" of the app lock, in six text sizes on its side and in three upright: opened, an entry tapped, scrolled to its last line and closed with Back. Before and after that update, and after a restart, a small made-up dashboard was signed in and shown. Not tried: a real Home Assistant server and a real fingerprint.
+
+### Fixed
+- **A panel that fills almost the whole screen reacts to taps.** In two of the Ctrl apps, such a panel took no tap and didn't close with Back, with the phone on its side or with large text. HomeCtrl has the same kind of panel; a narrow strip above it stays free now.
+
 ## v0.3.6 (2026-12-31)
 
 Checked before this release was published, with test copies shrunk like the released one that reach only a made-up server on a computer, and without a crash of HomeCtrl. **On a Samsung Galaxy S9:** updated from 0.3.5 with the app lock on, where the PIN and the sign-in were kept; the app lock turned off and on again, each with a restart; the settings at the largest text upright, and on their side at the largest and at the normal text. **On an Android emulator:** the new sentences in English, Dutch, German and French, on the welcome page and in the settings, at the normal and the largest text. **Not tried:** a real Home Assistant server, its dashboards, and a real finger.
