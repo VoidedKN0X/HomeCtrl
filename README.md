@@ -136,6 +136,8 @@ Turn it on under **Settings > Privacy and security > App lock**. It's off until 
 
 Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/HomeCtrl/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
 
+**Certificate authorities:** HomeCtrl checks your server's certificate with Android's own list and the ones you installed yourself in Android's settings, so a server with its own certificate authority works too. Only install a certificate authority you trust.
+
 ## What HomeCtrl can't do on Android
 
 - **It needs your server.** HomeCtrl shows Home Assistant's own pages, so without a connection there is nothing to show but HomeCtrl's own "can't reach" page. (HomeCtrl 0.1 could show the last dashboards offline; it couldn't control anything then either.)
